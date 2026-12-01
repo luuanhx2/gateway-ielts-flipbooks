@@ -56,6 +56,38 @@
     .book-spread.turning { opacity: 0.72; transform: scale(0.985); }
     .page-slot { position: relative; background: #fdfcf9; display: flex; }
     .page-slot canvas { display: block; max-height: calc(100vh - 158px); width: auto; height: auto; }
+    .page-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }
+    /* FlipBuilder-style compact inline pill audio player pinned directly on the book page */
+    .inline-pill {
+      position: absolute; pointer-events: auto;
+      display: inline-flex; align-items: center; gap: 7px;
+      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
+      color: #0f172a; border: 1.5px solid #64748b;
+      border-radius: 999px; padding: 3px 10px 3px 4px;
+      box-shadow: 0 4px 14px rgba(15,23,42,0.35), inset 0 1px 0 #fff;
+      font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px; font-weight: 700;
+      z-index: 10; max-width: 92%;
+    }
+    .inline-pill.playing {
+      background: linear-gradient(180deg, #fef3c7 0%, #fcd34d 100%);
+      border-color: #d97706;
+    }
+    .pill-play {
+      width: 24px; height: 24px; border-radius: 50%; border: none;
+      background: #0f172a; color: #fff; font-size: 11px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .pill-play:hover { background: #0284c7; }
+    .pill-seek {
+      width: 108px; height: 5px; accent-color: #0284c7; cursor: pointer;
+    }
+    .pill-time { font-variant-numeric: tabular-nums; font-size: 10.5px; color: #1e293b; min-width: 58px; text-align: center; }
+    .pill-lbl { font-size: 10.5px; color: #0369a1; white-space: nowrap; }
+    .pill-vid-btn {
+      border: none; background: #dc2626; color: #fff; border-radius: 999px;
+      padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;
+    }
+    .pill-vid-btn:hover { background: #b91c1c; }
     .page-slot.left-page::after {
       content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 28px;
       background: linear-gradient(to left, rgba(0,0,0,0.22), rgba(0,0,0,0));
@@ -190,8 +222,8 @@
       <div class="loading" id="loading"><div class="spinner"></div><div id="loadMsg">Opening Flipbook...</div></div>
       <button class="nav-arrow prev" id="prevBtn" title="Previous Page">‹</button>
       <div class="book-spread" id="spread">
-        <div class="page-slot left-page" id="leftSlot"><canvas id="leftCanvas"></canvas></div>
-        <div class="page-slot right-page" id="rightSlot"><canvas id="rightCanvas"></canvas></div>
+        <div class="page-slot left-page" id="leftSlot"><canvas id="leftCanvas"></canvas><div class="page-overlay" id="leftOverlay"></div></div>
+        <div class="page-slot right-page" id="rightSlot"><canvas id="rightCanvas"></canvas><div class="page-overlay" id="rightOverlay"></div></div>
       </div>
       <button class="nav-arrow next" id="nextBtn" title="Next Page">›</button>
     </div>
@@ -390,13 +422,174 @@
       btn.classList.add('active');
     };
 
-    // Open embedded Video/Audio panel automatically on desktop so users see Video & Audio RIGHT inside the Flipbook!
-    if (window.innerWidth < 960) {
-      drawer.classList.add('closed');
-    }
+    // Keep side drawer collapsed by default so the 2-page book gets full width;
+    // inline pill players appear directly ON each Listening page!
+    drawer.classList.add('closed');
 
     document.getElementById('toggleMediaBtn').onclick = () => drawer.classList.toggle('closed');
     document.getElementById('closeDrawerBtn').onclick = () => drawer.classList.add('closed');
+
+    // Shared active inline audio controller so only 1 inline pill plays at a time
+    let activeInlineAudio = null;
+    let activeInlinePill = null;
+    function fmtTime(s) {
+      if (!isFinite(s) || s < 0) return '0:00';
+      const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+      return m + ':' + (sec < 10 ? '0' : '') + sec;
+    }
+
+    function createInlinePill(overlay, topPct, leftPct, label, mp3Src, vidObj) {
+      const pill = document.createElement('div');
+      pill.className = 'inline-pill';
+      pill.style.top = Math.max(2, Math.min(88, topPct)) + '%';
+      pill.style.left = Math.max(4, Math.min(48, leftPct)) + '%';
+
+      const playBtn = document.createElement('button');
+      playBtn.className = 'pill-play';
+      playBtn.textContent = '▶';
+      playBtn.title = 'Play / Pause ' + label;
+
+      const lbl = document.createElement('span');
+      lbl.className = 'pill-lbl';
+      lbl.textContent = label;
+
+      const seek = document.createElement('input');
+      seek.type = 'range'; seek.min = 0; seek.max = 100; seek.value = 0;
+      seek.className = 'pill-seek';
+
+      const timeEl = document.createElement('span');
+      timeEl.className = 'pill-time';
+      timeEl.textContent = '0:00';
+
+      const aud = new Audio(mp3Src);
+      aud.preload = 'metadata';
+
+      aud.addEventListener('loadedmetadata', () => {
+        timeEl.textContent = '0:00 / ' + fmtTime(aud.duration);
+      });
+      aud.addEventListener('timeupdate', () => {
+        if (aud.duration) {
+          seek.value = (aud.currentTime / aud.duration) * 100;
+          timeEl.textContent = fmtTime(aud.currentTime) + ' / ' + fmtTime(aud.duration);
+        }
+      });
+      aud.addEventListener('ended', () => {
+        playBtn.textContent = '▶';
+        pill.classList.remove('playing');
+      });
+
+      seek.addEventListener('input', () => {
+        if (aud.duration) aud.currentTime = (seek.value / 100) * aud.duration;
+      });
+
+      playBtn.onclick = e => {
+        e.stopPropagation();
+        if (aud.paused) {
+          if (activeInlineAudio && activeInlineAudio !== aud) {
+            activeInlineAudio.pause();
+            if (activeInlinePill) {
+              activeInlinePill.classList.remove('playing');
+              activeInlinePill.querySelector('.pill-play').textContent = '▶';
+            }
+          }
+          activeInlineAudio = aud;
+          activeInlinePill = pill;
+          aud.play().catch(() => {});
+          playBtn.textContent = '⏸';
+          pill.classList.add('playing');
+        } else {
+          aud.pause();
+          playBtn.textContent = '▶';
+          pill.classList.remove('playing');
+        }
+      };
+
+      pill.append(playBtn, lbl, seek, timeEl);
+
+      if (vidObj && vidObj.ytId) {
+        const vb = document.createElement('button');
+        vb.className = 'pill-vid-btn';
+        vb.textContent = '🎬 Video';
+        vb.title = 'Watch BBC Extension Video';
+        vb.onclick = e => {
+          e.stopPropagation();
+          aud.pause();
+          playBtn.textContent = '▶';
+          pill.classList.remove('playing');
+          const cm = document.getElementById('cinemaModal');
+          document.getElementById('cinemaTitle').textContent = `${vidObj.unit}: ${vidObj.topic} — ${vidObj.ep}`;
+          document.getElementById('cinemaPlayer').src = `https://www.youtube.com/embed/${vidObj.ytId}?rel=0&autoplay=1`;
+          cm.classList.add('open');
+        };
+        pill.appendChild(vb);
+      }
+
+      overlay.appendChild(pill);
+    }
+
+    // Track last detected unit number across pages so sub-pages inherit the current unit
+    const pageUnitCache = {};
+    async function attachPageHotspots(page, pageNum, vp, overlay) {
+      overlay.innerHTML = '';
+      if (pageNum === 1) return; // Cover page
+      const tc = await page.getTextContent();
+      const items = tc.items || [];
+      const fullText = items.map(it => it.str).join(' ');
+
+      // 1. Exam Books: match Section A / Part 1 and Section B / Part 2 headings
+      if (book.audioTracks && book.audioTracks.length) {
+        const placed = new Set();
+        for (const it of items) {
+          const s = (it.str || '').trim();
+          if (!s) continue;
+          let trackIdx = -1;
+          if (/Section\s+A|Part\s+1:\s*Greenfield|Recording\s+1|Part\s+1\s*\(Questions\s+1/i.test(s)) trackIdx = 0;
+          else if (/Section\s+B|Part\s+2:\s*Healthy|Recording\s+2|Part\s+2\s*\(Questions\s+11/i.test(s)) trackIdx = 1;
+          if (trackIdx >= 0 && !placed.has(trackIdx) && book.audioTracks[trackIdx]) {
+            placed.add(trackIdx);
+            const yPdf = it.transform[5];
+            const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 2.2;
+            const tr = book.audioTracks[trackIdx];
+            createInlinePill(overlay, topPct, 36, '🎧 Track ' + (trackIdx + 1), tr.src, null);
+          }
+        }
+        return;
+      }
+
+      // 2. Unit Books (Course Book, Homework, Teacher's Book, S&W, etc.)
+      if (book.videoSet) {
+        const vids = window.FLIPBOOK_DATA[book.videoSet] || [];
+        // Detect Unit number on this page (e.g. "Unit 1", "UNIT 2", "U03")
+        const um = fullText.match(/\bUnit\s+0?(\d{1,2})\b/i);
+        if (um) {
+          const n = parseInt(um[1], 10);
+          if (n >= 1 && n <= 12) pageUnitCache[pageNum] = n;
+        }
+        let uNum = pageUnitCache[pageNum];
+        if (!uNum) {
+          for (let p = pageNum - 1; p >= 2; p--) {
+            if (pageUnitCache[p]) { uNum = pageUnitCache[p]; break; }
+          }
+        }
+        if (!uNum) return;
+        const vObj = vids[uNum - 1];
+        if (!vObj || !vObj.mp3) return;
+
+        // Place inline pill right beside Listening section headings on this page!
+        let placed = false;
+        for (const it of items) {
+          const s = (it.str || '').trim();
+          if (!s) continue;
+          if (/^(Part\s+[3B]:.*Listening|Stage\s+[45]:.*Listening|While-Listening|Listening\s+Comprehension|Listening\s+for|Unit\s+\d+\s+Homework\s+[—-]\s+Listening|1\.\s+Listening\s+Homework|Audio\s+Reference|3\.1\s+Listening|4A\.)/i.test(s)) {
+            const yPdf = it.transform[5];
+            const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 2.0;
+            createInlinePill(overlay, topPct, 34, `🎧 ${vObj.unit}`, vObj.mp3, vObj);
+            placed = true;
+            break;
+          }
+        }
+      }
+    }
 
     // Flipbook Engine
     let pdfDoc = null;
@@ -409,6 +602,8 @@
     const rightSlot = document.getElementById('rightSlot');
     const leftCanvas = document.getElementById('leftCanvas');
     const rightCanvas = document.getElementById('rightCanvas');
+    const leftOverlay = document.getElementById('leftOverlay');
+    const rightOverlay = document.getElementById('rightOverlay');
     const spreadEl = document.getElementById('spread');
     const pageInput = document.getElementById('pageInput');
     const modeBtn = document.getElementById('modeBtn');
@@ -418,7 +613,7 @@
     }
     updateModeBtn();
 
-    async function renderOne(pageNum, canvas) {
+    async function renderOne(pageNum, canvas, overlay) {
       const page = await pdfDoc.getPage(pageNum);
       const baseVp = page.getViewport({ scale: 1 });
       const availH = window.innerHeight - 160;
@@ -428,11 +623,13 @@
       canvas.height = vp.height;
       canvas.style.maxHeight = (availH * zoom) + 'px';
       await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+      if (overlay) await attachPageHotspots(page, pageNum, vp, overlay);
     }
 
     async function renderSpread() {
       if (!pdfDoc || rendering) return;
       rendering = true;
+      if (activeInlineAudio) { activeInlineAudio.pause(); activeInlineAudio = null; activeInlinePill = null; }
       spreadEl.classList.add('turning');
       try {
         const total = pdfDoc.numPages;
@@ -440,20 +637,21 @@
         if (!doublePage || currentPage === 1 || (currentPage === total && total % 2 === 0)) {
           leftSlot.style.display = 'flex';
           rightSlot.style.display = 'none';
-          await renderOne(currentPage, leftCanvas);
+          rightOverlay.innerHTML = '';
+          await renderOne(currentPage, leftCanvas, leftOverlay);
         } else {
-          // Ensure left page is even (2-3, 4-5, ...)
           let L = currentPage % 2 === 0 ? currentPage : currentPage - 1;
           if (L < 2) L = 2;
           currentPage = L;
           pageInput.value = L;
           leftSlot.style.display = 'flex';
-          await renderOne(L, leftCanvas);
+          await renderOne(L, leftCanvas, leftOverlay);
           if (L + 1 <= total) {
             rightSlot.style.display = 'flex';
-            await renderOne(L + 1, rightCanvas);
+            await renderOne(L + 1, rightCanvas, rightOverlay);
           } else {
             rightSlot.style.display = 'none';
+            rightOverlay.innerHTML = '';
           }
         }
       } finally {
