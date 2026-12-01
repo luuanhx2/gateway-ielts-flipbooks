@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gateway to IELTS Communication — Interactive Online Flipbooks</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --card: #1a2642;
+      --border: rgba(255,255,255,0.09);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --l1: #0ea5e9;
+      --l1-acc: #f59e0b;
+      --l2: #ef4444;
+      --l2-acc: #facc15;
+      --shared: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top center, #172554 0%, #0b1120 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 36px 24px 24px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11,17,32,0.75);
+      backdrop-filter: blur(12px);
+      position: sticky; top: 0; z-index: 20;
+    }
+    .brand-tag {
+      display: inline-block;
+      font-size: 12px; font-weight: 700; letter-spacing: 2px;
+      color: #facc15; text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    header h1 { font-size: clamp(22px, 3vw, 34px); font-weight: 800; letter-spacing: -0.5px; }
+    header p { color: var(--muted); margin-top: 6px; font-size: 14px; }
+    .tabs {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+      margin-top: 20px;
+    }
+    .tab-btn {
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      padding: 9px 18px; font-size: 13.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s ease;
+    }
+    .tab-btn:hover { background: #243459; transform: translateY(-1px); }
+    .tab-btn.active { background: #f59e0b; color: #0b1120; border-color: #f59e0b; }
+
+    main { max-width: 1360px; margin: 0 auto; padding: 32px 24px 64px; }
+    .section-title {
+      display: flex; align-items: center; gap: 12px;
+      font-size: 20px; font-weight: 800; margin: 28px 0 18px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .pill { font-size: 11px; padding: 4px 10px; border-radius: 999px; font-weight: 700; letter-spacing: 0.5px; }
+    .pill.l1 { background: rgba(14,165,233,0.18); color: #38bdf8; border: 1px solid rgba(56,189,248,0.4); }
+    .pill.l2 { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(248,113,113,0.4); }
+    .pill.shared { background: rgba(16,185,129,0.18); color: #34d399; border: 1px solid rgba(52,211,153,0.4); }
+
+    .shelf {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 24px;
+    }
+    .book-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      text-decoration: none; color: inherit;
+    }
+    .book-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+      border-color: rgba(250,204,21,0.55);
+    }
+    .cover-wrap {
+      position: relative; aspect-ratio: 420 / 594;
+      background: #0f172a; overflow: hidden;
+    }
+    .cover-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cover-wrap::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(90deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 6%, rgba(0,0,0,0.12) 100%);
+      pointer-events: none;
+    }
+    .media-badge {
+      position: absolute; bottom: 10px; left: 10px;
+      background: rgba(11,17,32,0.88); color: #fde68a;
+      border: 1px solid rgba(250,204,21,0.4);
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 6px;
+      backdrop-filter: blur(6px);
+    }
+    .book-info { padding: 14px 15px 16px; display: flex; flex-direction: column; flex: 1; }
+    .book-title { font-size: 14.5px; font-weight: 700; line-height: 1.35; }
+    .book-sub { font-size: 12px; color: var(--muted); margin-top: 4px; flex: 1; line-height: 1.4; }
+    .open-btn {
+      margin-top: 12px; text-align: center;
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      color: #fff; font-weight: 700; font-size: 12.5px;
+      padding: 8px 12px; border-radius: 8px;
+    }
+    .book-card.l2 .open-btn { background: linear-gradient(135deg, #dc2626, #991b1b); }
+    .book-card.shared .open-btn { background: linear-gradient(135deg, #059669, #047857); }
+    footer {
+      text-align: center; padding: 24px; color: var(--muted); font-size: 12.5px;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand-tag">Interactive HTML5 Flipbook Library · FlipBuilder Edition</div>
+    <h1>Gateway to IELTS Communication</h1>
+    <p>3D Page-Flip Bookshelf with Embedded BBC Videos &amp; Authentic Multi-Speaker Exam Audio</p>
+    <div class="tabs" id="tabs">
+      <button class="tab-btn active" data-filter="all">All Books (28)</button>
+      <button class="tab-btn" data-filter="l1">Level 1 — CEFR A2 (13)</button>
+      <button class="tab-btn" data-filter="l2">Level 2 — CEFR A2+–B1 (13)</button>
+      <button class="tab-btn" data-filter="exam">Tests &amp; Authentic Audio (10)</button>
+      <button class="tab-btn" data-filter="student">Student Editions</button>
+      <button class="tab-btn" data-filter="teacher">Teacher Packs</button>
+    </div>
+  </header>
+
+  <main id="library"></main>
+
+  <footer>Gateway to IELTS Communication · Level 1 (CEFR A2) &amp; Level 2 (CEFR A2+–B1) · Interactive Digital Bookshelf</footer>
+
+  <script src="books-data.js"></script>
+  <script>
+    const lib = document.getElementById('library');
+    const books = window.FLIPBOOK_DATA.books;
+
+    function cardHTML(b) {
+      return `
+        <a class="book-card ${b.level}" href="reader.html?book=${encodeURIComponent(b.id)}">
+          <div class="cover-wrap">
+            <img src="${b.cover}" alt="${b.title}" loading="lazy">
+            ${b.badge ? `<span class="media-badge">${b.badge}</span>` : ''}
+          </div>
+          <div class="book-info">
+            <div class="book-title">${b.title}</div>
+            <div class="book-sub">${b.subtitle}</div>
+            <div class="open-btn">📖 Open Interactive Flipbook</div>
+          </div>
+        </a>
+      `;
+    }
+
+    function render(filter) {
+      let filtered = books;
+      if (filter === 'l1') filtered = books.filter(b => b.level === 'l1');
+      else if (filter === 'l2') filtered = books.filter(b => b.level === 'l2');
+      else if (filter === 'exam') filtered = books.filter(b => b.type === 'exam');
+      else if (filter === 'student') filtered = books.filter(b => b.role === 'student');
+      else if (filter === 'teacher') filtered = books.filter(b => b.role === 'teacher');
+
+      const groups = [
+        { key: 'l1', label: 'Level 1 — CEFR A2 (Foundation Communication)', pill: 'LEVEL 1 · A2' },
+        { key: 'l2', label: 'Level 2 — CEFR A2+–B1 (Everyday & Academic Fluency)', pill: 'LEVEL 2 · A2+–B1' },
+        { key: 'shared', label: 'Series Placement Test (CEFR A1+ → B1 Diagnostic)', pill: 'SHARED · PLACEMENT' }
+      ];
+
+      let html = '';
+      groups.forEach(g => {
+        const items = filtered.filter(b => b.level === g.key);
+        if (!items.length) return;
+        html += `<div class="section-title"><span>${g.label}</span><span class="pill ${g.key}">${g.pill}</span></div>`;
+        html += `<div class="shelf">${items.map(cardHTML).join('')}</div>`;
+      });
+      lib.innerHTML = html;
+    }
+
+    document.getElementById('tabs').addEventListener('click', e => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render(btn.dataset.filter);
+    });
+
+    render('all');
+  </script>
+</body>
+</html>

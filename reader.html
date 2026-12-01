@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Flipbook Reader — Gateway to IELTS Communication</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bar: #1e293b;
+      --border: rgba(255,255,255,0.12);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: radial-gradient(circle at center, #1e293b 0%, #090e1a 80%);
+      color: var(--text);
+      height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    /* Top FlipBuilder Toolbar */
+    .topbar {
+      height: 56px; background: rgba(15,23,42,0.95);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; gap: 12px; flex-shrink: 0; z-index: 30;
+    }
+    .top-left, .top-right { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      background: #1e293b; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 12px; font-size: 13px; font-weight: 600;
+      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #334155; }
+    .btn.primary { background: #f59e0b; color: #0f172a; border-color: #f59e0b; }
+    .btn.primary:hover { background: #fbbf24; }
+    .book-heading { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 38vw; }
+
+    /* Workspace: Flipbook Stage + Slide-in Media Drawer */
+    .workspace { flex: 1; display: flex; position: relative; overflow: hidden; }
+    .stage {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: auto; padding: 18px 60px;
+    }
+    .book-spread {
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+      border-radius: 4px; background: #fff; position: relative;
+      transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+    .book-spread.turning { opacity: 0.72; transform: scale(0.985); }
+    .page-slot { position: relative; background: #fdfcf9; display: flex; }
+    .page-slot canvas { display: block; max-height: calc(100vh - 158px); width: auto; height: auto; }
+    .page-slot.left-page::after {
+      content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 28px;
+      background: linear-gradient(to left, rgba(0,0,0,0.22), rgba(0,0,0,0));
+      pointer-events: none;
+    }
+    .page-slot.right-page::before {
+      content: ""; position: absolute; top: 0; left: 0; bottom: 0; width: 22px;
+      background: linear-gradient(to right, rgba(0,0,0,0.16), rgba(0,0,0,0));
+      pointer-events: none;
+    }
+
+    .nav-arrow {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      width: 46px; height: 68px; border-radius: 12px;
+      background: rgba(15,23,42,0.78); color: #fff;
+      border: 1px solid var(--border); font-size: 24px;
+      cursor: pointer; z-index: 15; display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .nav-arrow:hover { background: #f59e0b; color: #0f172a; }
+    .nav-arrow.prev { left: 12px; }
+    .nav-arrow.next { right: 12px; }
+
+    /* FlipBuilder Media Drawer (BBC Videos & Exam MP3s) */
+    .media-drawer {
+      width: 340px; background: rgba(15,23,42,0.97);
+      border-left: 1px solid var(--border);
+      display: flex; flex-direction: column; overflow: hidden;
+      transition: width 0.25s ease; flex-shrink: 0;
+    }
+    .media-drawer.closed { width: 0; border-left: none; }
+    .drawer-hdr {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-weight: 700; font-size: 14px; color: #fde68a;
+    }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .media-item {
+      background: #1e293b; border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 12px;
+    }
+    .media-item .u-lbl { font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.6px; }
+    .media-item .u-title { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
+    .media-item .u-ep { font-size: 12px; color: var(--muted); margin-top: 2px; font-style: italic; }
+    .media-links { display: flex; gap: 8px; margin-top: 9px; }
+    .m-link {
+      flex: 1; text-align: center; padding: 6px 8px; border-radius: 7px;
+      font-size: 12px; font-weight: 700; text-decoration: none; color: #fff;
+    }
+    .m-link.yt { background: #dc2626; }
+    .m-link.bbc { background: #0284c7; }
+    .m-link:hover { filter: brightness(1.12); }
+
+    /* Built-in Authentic Exam Audio Player Bar */
+    .audio-card { background: #1e293b; border: 1px solid rgba(245,158,11,0.45); border-radius: 10px; padding: 12px; }
+    .audio-card .t-name { font-size: 13px; font-weight: 700; color: #fde68a; margin-bottom: 8px; }
+    .audio-card audio { width: 100%; height: 38px; outline: none; }
+    .speed-row { display: flex; gap: 6px; margin-top: 8px; align-items: center; font-size: 11.5px; color: var(--muted); }
+    .spd-btn {
+      background: #0f172a; color: #fff; border: 1px solid var(--border);
+      border-radius: 6px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+    }
+    .spd-btn.active { background: #f59e0b; color: #0f172a; border-color: #f59e0b; }
+
+    /* Bottom FlipBuilder Control Bar */
+    .bottombar {
+      height: 52px; background: rgba(15,23,42,0.95);
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; gap: 12px;
+      padding: 0 16px; flex-shrink: 0;
+    }
+    .page-input {
+      width: 54px; text-align: center; background: #0f172a; color: #fff;
+      border: 1px solid var(--border); border-radius: 6px; padding: 5px; font-weight: 700;
+    }
+    .loading {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px;
+      background: rgba(15,23,42,0.88); z-index: 25; font-weight: 600;
+    }
+    .spinner {
+      width: 38px; height: 38px; border: 4px solid rgba(255,255,255,0.18);
+      border-top-color: #f59e0b; border-radius: 50%; animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 900px) {
+      .media-drawer { position: absolute; right: 0; top: 0; bottom: 0; z-index: 25; max-width: 86vw; }
+      .stage { padding: 12px 10px; }
+      .nav-arrow { width: 36px; height: 52px; font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="top-left">
+      <a class="btn" href="index.html">← Bookshelf</a>
+      <div class="book-heading" id="bookTitle">Loading Flipbook...</div>
+    </div>
+    <div class="top-right">
+      <button class="btn primary" id="toggleMediaBtn">🎧 Video &amp; Audio</button>
+      <a class="btn" id="downloadBtn" href="#" download>⬇ PDF</a>
+      <button class="btn" id="fsBtn">⛶</button>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <div class="stage" id="stage">
+      <div class="loading" id="loading"><div class="spinner"></div><div id="loadMsg">Opening Flipbook...</div></div>
+      <button class="nav-arrow prev" id="prevBtn" title="Previous Page">‹</button>
+      <div class="book-spread" id="spread">
+        <div class="page-slot left-page" id="leftSlot"><canvas id="leftCanvas"></canvas></div>
+        <div class="page-slot right-page" id="rightSlot"><canvas id="rightCanvas"></canvas></div>
+      </div>
+      <button class="nav-arrow next" id="nextBtn" title="Next Page">›</button>
+    </div>
+
+    <aside class="media-drawer" id="mediaDrawer">
+      <div class="drawer-hdr">
+        <span id="drawerTitle">🎧 Embedded Video &amp; Audio</span>
+        <button class="btn" style="padding:3px 8px" id="closeDrawerBtn">✕</button>
+      </div>
+      <div class="drawer-body" id="drawerBody"></div>
+    </aside>
+  </div>
+
+  <div class="bottombar">
+    <button class="btn" id="firstBtn">⏮</button>
+    <button class="btn" id="prevBtn2">◀ Prev</button>
+    <span style="font-size:13px">Page <input class="page-input" id="pageInput" type="number" min="1" value="1"> / <span id="pageCount">-</span></span>
+    <button class="btn" id="nextBtn2">Next ▶</button>
+    <button class="btn" id="lastBtn">⏭</button>
+    <button class="btn" id="zoomOutBtn">−</button>
+    <span id="zoomLabel" style="font-size:12.5px;color:#94a3b8;min-width:42px;text-align:center">100%</span>
+    <button class="btn" id="zoomInBtn">+</button>
+    <button class="btn" id="modeBtn">📖 2-Page</button>
+  </div>
+
+  <script src="books-data.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    const params = new URLSearchParams(location.search);
+    const bookId = params.get('book') || 'l1-course-book';
+    const book = window.FLIPBOOK_DATA.books.find(b => b.id === bookId) || window.FLIPBOOK_DATA.books[0];
+
+    document.title = `${book.title} — Interactive Flipbook`;
+    document.getElementById('bookTitle').textContent = `${book.title} · ${book.subtitle}`;
+    document.getElementById('downloadBtn').href = book.pdf;
+
+    // Populate Embedded Video & Audio Drawer
+    const drawer = document.getElementById('mediaDrawer');
+    const drawerBody = document.getElementById('drawerBody');
+    const drawerTitle = document.getElementById('drawerTitle');
+
+    if (book.audioTracks && book.audioTracks.length) {
+      drawerTitle.textContent = '🎧 Authentic Exam Audio Tracks';
+      drawerBody.innerHTML = book.audioTracks.map((tr, i) => `
+        <div class="audio-card">
+          <div class="t-name">Track ${i + 1}: ${tr.label}</div>
+          <audio id="aud-${i}" controls preload="metadata" src="${tr.src}"></audio>
+          <div class="speed-row">
+            <span>Speed:</span>
+            <button class="spd-btn" onclick="setSpd(${i},0.85,this)">0.85x</button>
+            <button class="spd-btn active" onclick="setSpd(${i},1.0,this)">1.0x</button>
+            <button class="spd-btn" onclick="setSpd(${i},1.15,this)">1.15x</button>
+          </div>
+        </div>
+      `).join('');
+    } else if (book.videoSet) {
+      const vids = window.FLIPBOOK_DATA[book.videoSet] || [];
+      drawerTitle.textContent = book.videoSet === 'l1Videos' ? '🎬 BBC Real Easy English (12 Units)' : '🎬 BBC 6 Minute English (12 Units)';
+      drawerBody.innerHTML = vids.map(v => `
+        <div class="media-item">
+          <div class="u-lbl">${v.unit}</div>
+          <div class="u-title">${v.topic}</div>
+          <div class="u-ep">${v.ep}</div>
+          <div class="media-links">
+            <a class="m-link yt" href="${v.yt}" target="_blank" rel="noopener">▶ Watch Video</a>
+            <a class="m-link bbc" href="${v.bbc}" target="_blank" rel="noopener">🌐 BBC Page</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.setSpd = function(idx, rate, btn) {
+      const el = document.getElementById('aud-' + idx);
+      if (el) el.playbackRate = rate;
+      btn.parentElement.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+
+    // Start drawer open on exams (instant Audio access) and closed on small screens
+    if (window.innerWidth < 960 || !book.audioTracks) {
+      drawer.classList.add('closed');
+    }
+
+    document.getElementById('toggleMediaBtn').onclick = () => drawer.classList.toggle('closed');
+    document.getElementById('closeDrawerBtn').onclick = () => drawer.classList.add('closed');
+
+    // Flipbook Engine
+    let pdfDoc = null;
+    let currentPage = 1;
+    let zoom = 1.0;
+    let doublePage = window.innerWidth >= 900;
+    let rendering = false;
+
+    const leftSlot = document.getElementById('leftSlot');
+    const rightSlot = document.getElementById('rightSlot');
+    const leftCanvas = document.getElementById('leftCanvas');
+    const rightCanvas = document.getElementById('rightCanvas');
+    const spreadEl = document.getElementById('spread');
+    const pageInput = document.getElementById('pageInput');
+    const modeBtn = document.getElementById('modeBtn');
+
+    function updateModeBtn() {
+      modeBtn.textContent = doublePage ? '📖 2-Page' : '📄 1-Page';
+    }
+    updateModeBtn();
+
+    async function renderOne(pageNum, canvas) {
+      const page = await pdfDoc.getPage(pageNum);
+      const baseVp = page.getViewport({ scale: 1 });
+      const availH = window.innerHeight - 160;
+      const scale = (availH / baseVp.height) * zoom * (window.devicePixelRatio > 1 ? 1.5 : 1.25);
+      const vp = page.getViewport({ scale });
+      canvas.width = vp.width;
+      canvas.height = vp.height;
+      canvas.style.maxHeight = (availH * zoom) + 'px';
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+    }
+
+    async function renderSpread() {
+      if (!pdfDoc || rendering) return;
+      rendering = true;
+      spreadEl.classList.add('turning');
+      try {
+        const total = pdfDoc.numPages;
+        pageInput.value = currentPage;
+        if (!doublePage || currentPage === 1 || (currentPage === total && total % 2 === 0)) {
+          leftSlot.style.display = 'flex';
+          rightSlot.style.display = 'none';
+          await renderOne(currentPage, leftCanvas);
+        } else {
+          // Ensure left page is even (2-3, 4-5, ...)
+          let L = currentPage % 2 === 0 ? currentPage : currentPage - 1;
+          if (L < 2) L = 2;
+          currentPage = L;
+          pageInput.value = L;
+          leftSlot.style.display = 'flex';
+          await renderOne(L, leftCanvas);
+          if (L + 1 <= total) {
+            rightSlot.style.display = 'flex';
+            await renderOne(L + 1, rightCanvas);
+          } else {
+            rightSlot.style.display = 'none';
+          }
+        }
+      } finally {
+        spreadEl.classList.remove('turning');
+        rendering = false;
+      }
+    }
+
+    function nextPage() {
+      if (!pdfDoc) return;
+      if (!doublePage) {
+        if (currentPage < pdfDoc.numPages) { currentPage++; renderSpread(); }
+      } else {
+        if (currentPage === 1) currentPage = Math.min(2, pdfDoc.numPages);
+        else if (currentPage + 2 <= pdfDoc.numPages) currentPage += 2;
+        else return;
+        renderSpread();
+      }
+    }
+    function prevPage() {
+      if (!pdfDoc) return;
+      if (!doublePage) {
+        if (currentPage > 1) { currentPage--; renderSpread(); }
+      } else {
+        if (currentPage <= 2) currentPage = 1;
+        else currentPage -= 2;
+        renderSpread();
+      }
+    }
+
+    document.getElementById('nextBtn').onclick = nextPage;
+    document.getElementById('nextBtn2').onclick = nextPage;
+    document.getElementById('prevBtn').onclick = prevPage;
+    document.getElementById('prevBtn2').onclick = prevPage;
+    document.getElementById('firstBtn').onclick = () => { currentPage = 1; renderSpread(); };
+    document.getElementById('lastBtn').onclick = () => { if (pdfDoc) { currentPage = pdfDoc.numPages; renderSpread(); } };
+    pageInput.onchange = () => {
+      if (!pdfDoc) return;
+      let v = parseInt(pageInput.value, 10) || 1;
+      currentPage = Math.max(1, Math.min(pdfDoc.numPages, v));
+      renderSpread();
+    };
+    document.getElementById('zoomInBtn').onclick = () => { zoom = Math.min(2.0, +(zoom + 0.15).toFixed(2)); document.getElementById('zoomLabel').textContent = Math.round(zoom*100)+'%'; renderSpread(); };
+    document.getElementById('zoomOutBtn').onclick = () => { zoom = Math.max(0.7, +(zoom - 0.15).toFixed(2)); document.getElementById('zoomLabel').textContent = Math.round(zoom*100)+'%'; renderSpread(); };
+    modeBtn.onclick = () => { doublePage = !doublePage; updateModeBtn(); renderSpread(); };
+    document.getElementById('fsBtn').onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); };
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') nextPage();
+      else if (e.key === 'ArrowLeft') prevPage();
+    });
+
+    // Touch swipe for mobile
+    let touchX = 0;
+    document.getElementById('stage').addEventListener('touchstart', e => { touchX = e.changedTouches[0].screenX; });
+    document.getElementById('stage').addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].screenX - touchX;
+      if (dx < -45) nextPage();
+      else if (dx > 45) prevPage();
+    });
+
+    pdfjsLib.getDocument(book.pdf).promise.then(doc => {
+      pdfDoc = doc;
+      document.getElementById('pageCount').textContent = doc.numPages;
+      pageInput.max = doc.numPages;
+      document.getElementById('loading').style.display = 'none';
+      renderSpread();
+    }).catch(err => {
+      document.getElementById('loadMsg').textContent = 'Error loading PDF: ' + err.message;
+    });
+  </script>
+</body>
+</html>
