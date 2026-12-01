@@ -105,6 +105,52 @@
       transition: transform 0.15s, background 0.15s;
     }
     .margin-cue:hover { transform: scale(1.12); background: #0284c7; color: #fff; }
+    /* Green 🔑 Answer Key icon in the blank left margin beside every exercise */
+    .key-cue {
+      position: absolute; pointer-events: auto; left: 1.4%;
+      width: 22px; height: 22px; border-radius: 50%; border: 1px solid #059669;
+      background: #d1fae5; color: #047857; font-size: 11px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(5,150,105,0.28); z-index: 9;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .key-cue:hover { transform: scale(1.12); background: #059669; color: #fff; }
+    /* Interactive One-by-One Answer Key Popover Card */
+    .key-popover {
+      position: absolute; pointer-events: auto; left: 6%; right: 4%;
+      display: none; flex-direction: column; gap: 6px;
+      background: rgba(15,23,42,0.97); color: #f8fafc;
+      border: 1.5px solid #10b981; border-radius: 12px; padding: 10px 12px;
+      box-shadow: 0 14px 36px rgba(0,0,0,0.55); z-index: 25;
+      max-height: 46%; overflow-y: auto;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    .key-popover.open { display: flex; }
+    .kp-hdr { display: flex; align-items: center; justify-content: space-between; gap: 6px; border-bottom: 1px solid rgba(255,255,255,0.12); padding-bottom: 6px; }
+    .kp-title { font-size: 11.5px; font-weight: 800; color: #6ee7b7; }
+    .kp-controls { display: flex; gap: 5px; flex-wrap: wrap; }
+    .kp-btn {
+      border: none; border-radius: 6px; padding: 3px 8px;
+      font-size: 10.5px; font-weight: 700; cursor: pointer;
+    }
+    .kp-btn.next { background: #10b981; color: #022c22; }
+    .kp-btn.all  { background: #0284c7; color: #fff; }
+    .kp-btn.hide { background: #334155; color: #e2e8f0; }
+    .kp-btn.cls  { background: transparent; color: #94a3b8; font-size: 12px; padding: 2px 5px; }
+    .kp-btn:hover { filter: brightness(1.12); }
+    .kp-list { display: flex; flex-direction: column; gap: 4px; }
+    .kp-row {
+      background: #1e293b; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 7px; padding: 5px 8px; font-size: 11.5px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      transition: background 0.15s;
+    }
+    .kp-row:hover { background: #263554; }
+    .kp-row.hidden-ans .kp-ans-txt { display: none; }
+    .kp-row.hidden-ans .kp-mask { display: inline-block; color: #94a3b8; font-style: italic; font-size: 11px; }
+    .kp-row:not(.hidden-ans) { border-color: rgba(16,185,129,0.55); background: rgba(16,185,129,0.14); }
+    .kp-row:not(.hidden-ans) .kp-mask { display: none; }
+    .kp-row:not(.hidden-ans) .kp-ans-txt { color: #ecfdf5; font-weight: 600; line-height: 1.35; }
     .page-slot.left-page::after {
       content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 28px;
       background: linear-gradient(to left, rgba(0,0,0,0.22), rgba(0,0,0,0));
@@ -307,6 +353,7 @@
   </div>
 
   <script src="books-data.js?v=20261201c"></script>
+  <script src="answers-data.js?v=20261201d"></script>
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
@@ -582,6 +629,117 @@
       overlay.appendChild(cue);
     }
 
+    // Create green 🔑 Answer Key margin icon + step-by-step "Reveal One-by-One" popover card!
+    function createAnswerKeyHotspot(overlay, topPct, exTitle, keysList, shiftRight) {
+      if (!keysList || !keysList.length) return;
+      const pop = document.createElement('div');
+      pop.className = 'key-popover';
+      if (topPct > 52) {
+        pop.style.bottom = (100 - topPct + 1.5) + '%';
+      } else {
+        pop.style.top = Math.min(54, topPct + 3.2) + '%';
+      }
+
+      const hdr = document.createElement('div');
+      hdr.className = 'kp-hdr';
+      const ttl = document.createElement('div');
+      ttl.className = 'kp-title';
+      ttl.textContent = '🔑 ' + exTitle;
+
+      const ctrls = document.createElement('div');
+      ctrls.className = 'kp-controls';
+      const nextBtn = document.createElement('button');
+      nextBtn.className = 'kp-btn next';
+      nextBtn.textContent = '▶ Hiện từng câu (+1)';
+      const allBtn = document.createElement('button');
+      allBtn.className = 'kp-btn all';
+      allBtn.textContent = '👁 Hiện tất cả';
+      const hideBtn = document.createElement('button');
+      hideBtn.className = 'kp-btn hide';
+      hideBtn.textContent = '🙈 Ẩn';
+      const clsBtn = document.createElement('button');
+      clsBtn.className = 'kp-btn cls';
+      clsBtn.textContent = '✕';
+      ctrls.append(nextBtn, allBtn, hideBtn, clsBtn);
+      hdr.append(ttl, ctrls);
+
+      const list = document.createElement('div');
+      list.className = 'kp-list';
+      const rows = keysList.map((ans, idx) => {
+        const r = document.createElement('div');
+        r.className = 'kp-row hidden-ans';
+        const msk = document.createElement('span');
+        msk.className = 'kp-mask';
+        msk.textContent = `Câu ${idx + 1} — Bấm để hiện đáp án`;
+        const txt = document.createElement('span');
+        txt.className = 'kp-ans-txt';
+        txt.textContent = ans;
+        r.append(msk, txt);
+        r.onclick = e => { e.stopPropagation(); r.classList.toggle('hidden-ans'); };
+        list.appendChild(r);
+        return r;
+      });
+
+      nextBtn.onclick = e => {
+        e.stopPropagation();
+        const firstHidden = rows.find(r => r.classList.contains('hidden-ans'));
+        if (firstHidden) {
+          firstHidden.classList.remove('hidden-ans');
+          firstHidden.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      };
+      allBtn.onclick = e => {
+        e.stopPropagation();
+        rows.forEach(r => r.classList.remove('hidden-ans'));
+      };
+      hideBtn.onclick = e => {
+        e.stopPropagation();
+        rows.forEach(r => r.classList.add('hidden-ans'));
+      };
+      clsBtn.onclick = e => {
+        e.stopPropagation();
+        pop.classList.remove('open');
+      };
+
+      pop.append(hdr, list);
+      overlay.appendChild(pop);
+
+      const cue = document.createElement('button');
+      cue.className = 'key-cue';
+      cue.style.top = Math.max(4, Math.min(93, topPct)) + '%';
+      if (shiftRight) cue.style.left = '5.2%';
+      cue.textContent = '🔑';
+      cue.title = 'Bấm để mở đáp án từng câu: ' + exTitle;
+      cue.onclick = e => {
+        e.stopPropagation();
+        const willOpen = !pop.classList.contains('open');
+        document.querySelectorAll('.key-popover.open, .inline-pill.open').forEach(el => {
+          if (el !== pop) el.classList.remove('open');
+        });
+        if (willOpen) pop.classList.add('open');
+        else pop.classList.remove('open');
+      };
+      overlay.appendChild(cue);
+    }
+
+    function matchExerciseAnswer(exList, headingText) {
+      if (!exList || !exList.length) return null;
+      const h = headingText.toLowerCase();
+      const tokM = h.match(/\b(stage\s+\d+|part\s+[a-z0-9]+|exercise\s+\d+[a-z]?|section\s+[a-z]|passage\s+\d+|task\s+\d+|3\.\d|4[ab]|6[ab])\b/i);
+      if (tokM) {
+        const tok = tokM[1].toLowerCase();
+        const hit = exList.find(ex => ex.title.toLowerCase().includes(tok));
+        if (hit) return hit;
+      }
+      for (const kw of ['listening', 'reading', 'vocabulary', 'grammar', 'speaking', 'writing', 'comprehension', 'summary', 'matching']) {
+        if (h.includes(kw)) {
+          const hit = exList.find(ex => ex.title.toLowerCase().includes(kw));
+          if (hit) return hit;
+        }
+      }
+      return null;
+    }
+
     // Track last detected unit number across pages so sub-pages inherit the current unit
     const pageUnitCache = {};
     async function attachPageHotspots(page, pageNum, vp, overlay) {
@@ -591,30 +749,38 @@
       const items = tc.items || [];
       const fullText = items.map(it => it.str).join(' ');
 
-      // 1. Exam Books: match Section A / Part 1 and Section B / Part 2 headings
+      // 1. Exam Books: match Section A / Part 1 and Section B / Part 2 headings + Exam Answer Key icons!
       if (book.audioTracks && book.audioTracks.length) {
         const placed = new Set();
+        const examKeys = (window.FLIPBOOK_ANSWERS && window.FLIPBOOK_ANSWERS[book.id]) || [];
+        let lastKeyTop = -99;
         for (const it of items) {
           const s = (it.str || '').trim();
           if (!s) continue;
+          const yPdf = it.transform[5];
+          const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 1.2;
           let trackIdx = -1;
           if (/Section\s+A|Part\s+1:\s*(?:Club|Greenfield)|Recording\s+1|Part\s+1\s*\(Questions\s+1/i.test(s)) trackIdx = 0;
           else if (/Section\s+B|Part\s+2:\s*Healthy|Recording\s+2|Part\s+2\s*\(Questions\s+11/i.test(s)) trackIdx = 1;
           if (trackIdx >= 0 && !placed.has(trackIdx) && book.audioTracks[trackIdx]) {
             placed.add(trackIdx);
-            const yPdf = it.transform[5];
-            const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 1.2;
             const tr = book.audioTracks[trackIdx];
             createInlinePill(overlay, topPct, placed.size > 1, 'Track ' + (trackIdx + 1), tr.src, null);
+          }
+          if (examKeys.length && /^(Section\s+[AB]|Section\s+2:|Part\s+[12]:|Passage\s+[12])/i.test(s) && Math.abs(topPct - lastKeyTop) > 7) {
+            const matched = matchExerciseAnswer(examKeys, s);
+            if (matched) {
+              createAnswerKeyHotspot(overlay, topPct, matched.title, matched.keys, trackIdx >= 0);
+              lastKeyTop = topPct;
+            }
           }
         }
         return;
       }
 
-      // 2. Unit Books (Course Book, Homework, Teacher's Book, S&W, etc.)
+      // 2. Unit Books (Course Book, Homework, S&W, etc.)
       if (book.videoSet) {
         const vids = window.FLIPBOOK_DATA[book.videoSet] || [];
-        // Detect Unit number on this page (e.g. "Unit 1", "UNIT 2", "U03")
         const um = fullText.match(/\bUnit\s+0?(\d{1,2})\b/i);
         if (um) {
           const n = parseInt(um[1], 10);
@@ -628,19 +794,36 @@
         }
         if (!uNum) return;
         const vObj = vids[uNum - 1];
-        if (!vObj || !vObj.mp3) return;
+        const bookAnswers = (window.FLIPBOOK_ANSWERS && window.FLIPBOOK_ANSWERS[book.id]) || null;
+        const unitExList = bookAnswers ? (bookAnswers[uNum] || bookAnswers[String(uNum)] || []) : [];
 
-        // Pin a 🎧 cue beside EVERY Listening Stage heading on this page (avoiding duplicate cues within 6% vertical distance)
-        let lastTop = -99;
+        let lastAudioTop = -99;
+        let lastKeyTop = -99;
+        const usedExTitles = new Set();
+
         for (const it of items) {
           const s = (it.str || '').trim();
           if (!s) continue;
-          if (/^(Part\s+[3B]:.*Listening|STAGE\s+[456]\s*[-—:]|Stage\s+[456]:.*Listening|While-Listening|Listening\s+Comprehension|Listening\s+for|Unit\s+\d+\s+Homework\s+[—-]\s+Listening|1\.\s+Listening\s+Homework|Audio\s+Reference|3\.1\s+Listening)/i.test(s)) {
-            const yPdf = it.transform[5];
-            const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 1.0;
-            if (Math.abs(topPct - lastTop) > 6) {
+          const yPdf = it.transform[5];
+          const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 1.0;
+
+          let placedAudioHere = false;
+          if (vObj && vObj.mp3 && /^(Part\s+[3B]:.*Listening|STAGE\s+[456]\s*[-—:]|Stage\s+[456]:.*Listening|While-Listening|Listening\s+Comprehension|Listening\s+for|Unit\s+\d+\s+Homework\s+[—-]\s+Listening|1\.\s+Listening\s+Homework|Audio\s+Reference|3\.1\s+Listening)/i.test(s)) {
+            if (Math.abs(topPct - lastAudioTop) > 6) {
               createInlinePill(overlay, topPct, false, vObj.unit, vObj.mp3, vObj);
-              lastTop = topPct;
+              lastAudioTop = topPct;
+              placedAudioHere = true;
+            }
+          }
+
+          if (unitExList.length && /^(STAGE\s+[2-7]\b|Part\s+[2-5A-D]\s*[:—-]|Exercise\s+\d+[A-Z]?\b|3\.[123]\s+|4[AB]\.\s+|6[AB]\.\s+|Task\s+[12]\b)/i.test(s)) {
+            if (Math.abs(topPct - lastKeyTop) > 6.5) {
+              const matched = matchExerciseAnswer(unitExList, s);
+              if (matched && !usedExTitles.has(matched.title)) {
+                usedExTitles.add(matched.title);
+                createAnswerKeyHotspot(overlay, topPct, matched.title, matched.keys, placedAudioHere);
+                lastKeyTop = topPct;
+              }
             }
           }
         }
