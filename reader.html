@@ -57,23 +57,28 @@
     .page-slot { position: relative; background: #fdfcf9; display: flex; }
     .page-slot canvas { display: block; max-height: calc(100vh - 158px); width: auto; height: auto; }
     .page-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }
-    /* Ultra-compact FlipBuilder pill pinned cleanly in the BLANK top-left header margin (ZERO text overlap, ZERO clipping!) */
+    /* Popover FlipBuilder pill: HIDDEN by default, opens directly ABOVE the Stage/Section heading when clicking its 🎧 icon! */
     .inline-pill {
       position: absolute; pointer-events: auto;
-      top: 1.1%; left: 4.5%;
-      display: inline-flex; align-items: center; gap: 5px;
+      left: 6%;
+      display: none; align-items: center; gap: 5px;
       background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
-      color: #0f172a; border: 1px solid #94a3b8;
+      color: #0f172a; border: 1.2px solid #0284c7;
       border-radius: 999px; padding: 2px 7px 2px 3px;
-      box-shadow: 0 2px 8px rgba(15,23,42,0.22), inset 0 1px 0 #fff;
+      box-shadow: 0 6px 18px rgba(15,23,42,0.35), inset 0 1px 0 #fff;
       font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10px; font-weight: 700;
-      z-index: 10; height: 24px; max-width: 62%;
+      z-index: 20; height: 25px; max-width: 86%;
     }
-    .inline-pill.second-track { left: auto; right: 4.5%; }
+    .inline-pill.open { display: inline-flex; }
     .inline-pill.playing {
       background: linear-gradient(180deg, #fef3c7 0%, #fde047 100%);
       border-color: #d97706;
     }
+    .pill-close {
+      border: none; background: transparent; color: #475569;
+      font-size: 11px; font-weight: 800; cursor: pointer; padding: 0 3px; line-height: 1;
+    }
+    .pill-close:hover { color: #dc2626; }
     .pill-play {
       width: 18px; height: 18px; border-radius: 50%; border: none;
       background: #0f172a; color: #fff; font-size: 9px; cursor: pointer;
@@ -452,7 +457,10 @@
 
     function createInlinePill(overlay, headingTopPct, isSecondTrack, label, mp3Src, vidObj) {
       const pill = document.createElement('div');
-      pill.className = 'inline-pill' + (isSecondTrack ? ' second-track' : '');
+      pill.className = 'inline-pill';
+      // Position directly ABOVE the "Stage..." / "Part..." heading!
+      const pillTop = Math.max(1.2, (headingTopPct !== null ? headingTopPct - 4.3 : 1.5));
+      pill.style.top = pillTop + '%';
 
       const playBtn = document.createElement('button');
       playBtn.className = 'pill-play';
@@ -535,18 +543,43 @@
         pill.appendChild(vb);
       }
 
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'pill-close';
+      closeBtn.textContent = '✕';
+      closeBtn.title = 'Hide player';
+      closeBtn.onclick = e => {
+        e.stopPropagation();
+        aud.pause();
+        playBtn.textContent = '▶';
+        pill.classList.remove('playing', 'open');
+      };
+      pill.appendChild(closeBtn);
+
       overlay.appendChild(pill);
 
-      // Add a tiny non-overlapping headphone button in the blank LEFT MARGIN beside the exact Listening heading!
-      if (headingTopPct !== null && headingTopPct >= 6 && headingTopPct <= 92) {
-        const cue = document.createElement('button');
-        cue.className = 'margin-cue';
-        cue.style.top = headingTopPct + '%';
-        cue.textContent = '🎧';
-        cue.title = 'Click to play/pause ' + label;
-        cue.onclick = togglePlay;
-        overlay.appendChild(cue);
-      }
+      // Headphone icon in the blank left margin: clicking it toggles the popover player right above this Stage!
+      const cueTop = Math.max(4, Math.min(93, headingTopPct !== null ? headingTopPct : 5));
+      const cue = document.createElement('button');
+      cue.className = 'margin-cue';
+      cue.style.top = cueTop + '%';
+      cue.textContent = '🎧';
+      cue.title = 'Click to open audio player for ' + label;
+      cue.onclick = e => {
+        e.stopPropagation();
+        const willOpen = !pill.classList.contains('open');
+        // Hide any other open pills on this spread
+        document.querySelectorAll('.inline-pill.open').forEach(el => {
+          if (el !== pill) el.classList.remove('open');
+        });
+        if (willOpen) {
+          pill.classList.add('open');
+        } else {
+          aud.pause();
+          playBtn.textContent = '▶';
+          pill.classList.remove('playing', 'open');
+        }
+      };
+      overlay.appendChild(cue);
     }
 
     // Track last detected unit number across pages so sub-pages inherit the current unit
@@ -597,15 +630,18 @@
         const vObj = vids[uNum - 1];
         if (!vObj || !vObj.mp3) return;
 
-        // Pin ultra-compact pill in blank top-left margin + tiny 🎧 cue in blank left margin beside the heading!
+        // Pin a 🎧 cue beside EVERY Listening Stage heading on this page (avoiding duplicate cues within 6% vertical distance)
+        let lastTop = -99;
         for (const it of items) {
           const s = (it.str || '').trim();
           if (!s) continue;
-          if (/^(Part\s+[3B]:.*Listening|Stage\s+[45]:.*Listening|While-Listening|Listening\s+Comprehension|Listening\s+for|Unit\s+\d+\s+Homework\s+[—-]\s+Listening|1\.\s+Listening\s+Homework|Audio\s+Reference|3\.1\s+Listening|4A\.)/i.test(s)) {
+          if (/^(Part\s+[3B]:.*Listening|STAGE\s+[456]\s*[-—:]|Stage\s+[456]:.*Listening|While-Listening|Listening\s+Comprehension|Listening\s+for|Unit\s+\d+\s+Homework\s+[—-]\s+Listening|1\.\s+Listening\s+Homework|Audio\s+Reference|3\.1\s+Listening)/i.test(s)) {
             const yPdf = it.transform[5];
-            const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 1.2;
-            createInlinePill(overlay, topPct, false, vObj.unit, vObj.mp3, vObj);
-            break;
+            const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 1.0;
+            if (Math.abs(topPct - lastTop) > 6) {
+              createInlinePill(overlay, topPct, false, vObj.unit, vObj.mp3, vObj);
+              lastTop = topPct;
+            }
           }
         }
       }
