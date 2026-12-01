@@ -57,37 +57,49 @@
     .page-slot { position: relative; background: #fdfcf9; display: flex; }
     .page-slot canvas { display: block; max-height: calc(100vh - 158px); width: auto; height: auto; }
     .page-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 8; overflow: hidden; }
-    /* FlipBuilder-style compact inline pill audio player pinned directly on the book page */
+    /* Ultra-compact FlipBuilder pill pinned cleanly in the BLANK top-left header margin (ZERO text overlap, ZERO clipping!) */
     .inline-pill {
       position: absolute; pointer-events: auto;
-      display: inline-flex; align-items: center; gap: 7px;
-      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 100%);
-      color: #0f172a; border: 1.5px solid #64748b;
-      border-radius: 999px; padding: 3px 10px 3px 4px;
-      box-shadow: 0 4px 14px rgba(15,23,42,0.35), inset 0 1px 0 #fff;
-      font-family: 'Segoe UI', system-ui, sans-serif; font-size: 11px; font-weight: 700;
-      z-index: 10; max-width: 92%;
+      top: 1.1%; left: 4.5%;
+      display: inline-flex; align-items: center; gap: 5px;
+      background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 100%);
+      color: #0f172a; border: 1px solid #94a3b8;
+      border-radius: 999px; padding: 2px 7px 2px 3px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.22), inset 0 1px 0 #fff;
+      font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10px; font-weight: 700;
+      z-index: 10; height: 24px; max-width: 62%;
     }
+    .inline-pill.second-track { left: auto; right: 4.5%; }
     .inline-pill.playing {
-      background: linear-gradient(180deg, #fef3c7 0%, #fcd34d 100%);
+      background: linear-gradient(180deg, #fef3c7 0%, #fde047 100%);
       border-color: #d97706;
     }
     .pill-play {
-      width: 24px; height: 24px; border-radius: 50%; border: none;
-      background: #0f172a; color: #fff; font-size: 11px; cursor: pointer;
+      width: 18px; height: 18px; border-radius: 50%; border: none;
+      background: #0f172a; color: #fff; font-size: 9px; cursor: pointer;
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
     .pill-play:hover { background: #0284c7; }
     .pill-seek {
-      width: 108px; height: 5px; accent-color: #0284c7; cursor: pointer;
+      width: 68px; height: 4px; accent-color: #0284c7; cursor: pointer;
     }
-    .pill-time { font-variant-numeric: tabular-nums; font-size: 10.5px; color: #1e293b; min-width: 58px; text-align: center; }
-    .pill-lbl { font-size: 10.5px; color: #0369a1; white-space: nowrap; }
+    .pill-time { font-variant-numeric: tabular-nums; font-size: 9.5px; color: #1e293b; white-space: nowrap; }
+    .pill-lbl { font-size: 9.5px; color: #0369a1; white-space: nowrap; }
     .pill-vid-btn {
       border: none; background: #dc2626; color: #fff; border-radius: 999px;
-      padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;
+      padding: 1px 6px; font-size: 9px; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
     .pill-vid-btn:hover { background: #b91c1c; }
+    /* Tiny non-overlapping audio icon pinned in the blank left margin beside the Listening heading */
+    .margin-cue {
+      position: absolute; pointer-events: auto; left: 1.4%;
+      width: 22px; height: 22px; border-radius: 50%; border: 1px solid #0284c7;
+      background: #e0f2fe; color: #0369a1; font-size: 11px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(2,132,199,0.28); z-index: 9;
+      transition: transform 0.15s, background 0.15s;
+    }
+    .margin-cue:hover { transform: scale(1.12); background: #0284c7; color: #fff; }
     .page-slot.left-page::after {
       content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 28px;
       background: linear-gradient(to left, rgba(0,0,0,0.22), rgba(0,0,0,0));
@@ -438,11 +450,9 @@
       return m + ':' + (sec < 10 ? '0' : '') + sec;
     }
 
-    function createInlinePill(overlay, topPct, leftPct, label, mp3Src, vidObj) {
+    function createInlinePill(overlay, headingTopPct, isSecondTrack, label, mp3Src, vidObj) {
       const pill = document.createElement('div');
-      pill.className = 'inline-pill';
-      pill.style.top = Math.max(2, Math.min(88, topPct)) + '%';
-      pill.style.left = Math.max(4, Math.min(48, leftPct)) + '%';
+      pill.className = 'inline-pill' + (isSecondTrack ? ' second-track' : '');
 
       const playBtn = document.createElement('button');
       playBtn.className = 'pill-play';
@@ -465,12 +475,12 @@
       aud.preload = 'metadata';
 
       aud.addEventListener('loadedmetadata', () => {
-        timeEl.textContent = '0:00 / ' + fmtTime(aud.duration);
+        timeEl.textContent = '0:00/' + fmtTime(aud.duration);
       });
       aud.addEventListener('timeupdate', () => {
         if (aud.duration) {
           seek.value = (aud.currentTime / aud.duration) * 100;
-          timeEl.textContent = fmtTime(aud.currentTime) + ' / ' + fmtTime(aud.duration);
+          timeEl.textContent = fmtTime(aud.currentTime) + '/' + fmtTime(aud.duration);
         }
       });
       aud.addEventListener('ended', () => {
@@ -482,8 +492,8 @@
         if (aud.duration) aud.currentTime = (seek.value / 100) * aud.duration;
       });
 
-      playBtn.onclick = e => {
-        e.stopPropagation();
+      function togglePlay(e) {
+        if (e) e.stopPropagation();
         if (aud.paused) {
           if (activeInlineAudio && activeInlineAudio !== aud) {
             activeInlineAudio.pause();
@@ -502,14 +512,15 @@
           playBtn.textContent = '▶';
           pill.classList.remove('playing');
         }
-      };
+      }
+      playBtn.onclick = togglePlay;
 
       pill.append(playBtn, lbl, seek, timeEl);
 
       if (vidObj && vidObj.ytId) {
         const vb = document.createElement('button');
         vb.className = 'pill-vid-btn';
-        vb.textContent = '🎬 Video';
+        vb.textContent = '🎬';
         vb.title = 'Watch BBC Extension Video';
         vb.onclick = e => {
           e.stopPropagation();
@@ -525,6 +536,17 @@
       }
 
       overlay.appendChild(pill);
+
+      // Add a tiny non-overlapping headphone button in the blank LEFT MARGIN beside the exact Listening heading!
+      if (headingTopPct !== null && headingTopPct >= 6 && headingTopPct <= 92) {
+        const cue = document.createElement('button');
+        cue.className = 'margin-cue';
+        cue.style.top = headingTopPct + '%';
+        cue.textContent = '🎧';
+        cue.title = 'Click to play/pause ' + label;
+        cue.onclick = togglePlay;
+        overlay.appendChild(cue);
+      }
     }
 
     // Track last detected unit number across pages so sub-pages inherit the current unit
@@ -548,9 +570,9 @@
           if (trackIdx >= 0 && !placed.has(trackIdx) && book.audioTracks[trackIdx]) {
             placed.add(trackIdx);
             const yPdf = it.transform[5];
-            const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 2.2;
+            const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 1.2;
             const tr = book.audioTracks[trackIdx];
-            createInlinePill(overlay, topPct, 36, '🎧 Track ' + (trackIdx + 1), tr.src, null);
+            createInlinePill(overlay, topPct, placed.size > 1, 'Track ' + (trackIdx + 1), tr.src, null);
           }
         }
         return;
@@ -575,16 +597,14 @@
         const vObj = vids[uNum - 1];
         if (!vObj || !vObj.mp3) return;
 
-        // Place inline pill right beside Listening section headings on this page!
-        let placed = false;
+        // Pin ultra-compact pill in blank top-left margin + tiny 🎧 cue in blank left margin beside the heading!
         for (const it of items) {
           const s = (it.str || '').trim();
           if (!s) continue;
           if (/^(Part\s+[3B]:.*Listening|Stage\s+[45]:.*Listening|While-Listening|Listening\s+Comprehension|Listening\s+for|Unit\s+\d+\s+Homework\s+[—-]\s+Listening|1\.\s+Listening\s+Homework|Audio\s+Reference|3\.1\s+Listening|4A\.)/i.test(s)) {
             const yPdf = it.transform[5];
-            const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 2.0;
-            createInlinePill(overlay, topPct, 34, `🎧 ${vObj.unit}`, vObj.mp3, vObj);
-            placed = true;
+            const topPct = ((page.view[3] - yPdf) / page.view[3]) * 100 - 1.2;
+            createInlinePill(overlay, topPct, false, vObj.unit, vObj.mp3, vObj);
             break;
           }
         }
