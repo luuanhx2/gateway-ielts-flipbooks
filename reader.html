@@ -565,7 +565,7 @@
           const s = (it.str || '').trim();
           if (!s) continue;
           let trackIdx = -1;
-          if (/Section\s+A|Part\s+1:\s*Greenfield|Recording\s+1|Part\s+1\s*\(Questions\s+1/i.test(s)) trackIdx = 0;
+          if (/Section\s+A|Part\s+1:\s*(?:Club|Greenfield)|Recording\s+1|Part\s+1\s*\(Questions\s+1/i.test(s)) trackIdx = 0;
           else if (/Section\s+B|Part\s+2:\s*Healthy|Recording\s+2|Part\s+2\s*\(Questions\s+11/i.test(s)) trackIdx = 1;
           if (trackIdx >= 0 && !placed.has(trackIdx) && book.audioTracks[trackIdx]) {
             placed.add(trackIdx);
