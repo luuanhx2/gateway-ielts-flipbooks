@@ -79,35 +79,58 @@
     .nav-arrow.prev { left: 12px; }
     .nav-arrow.next { right: 12px; }
 
-    /* FlipBuilder Media Drawer (BBC Videos & Exam MP3s) */
+    /* FlipBuilder Media Drawer (Embedded Video Player & Exam MP3s) */
     .media-drawer {
-      width: 340px; background: rgba(15,23,42,0.97);
+      width: 390px; background: rgba(15,23,42,0.98);
       border-left: 1px solid var(--border);
       display: flex; flex-direction: column; overflow: hidden;
       transition: width 0.25s ease; flex-shrink: 0;
     }
     .media-drawer.closed { width: 0; border-left: none; }
     .drawer-hdr {
-      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between;
-      font-weight: 700; font-size: 14px; color: #fde68a;
+      font-weight: 700; font-size: 13.5px; color: #fde68a; gap: 8px;
     }
-    .drawer-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .embedded-video-box {
+      background: #000; border-bottom: 1px solid var(--border);
+      padding: 10px 12px 12px; flex-shrink: 0;
+    }
+    .video-frame-wrap {
+      position: relative; width: 100%; aspect-ratio: 16 / 9;
+      border-radius: 8px; overflow: hidden; background: #020617;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    .video-frame-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .now-playing {
+      margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .now-playing .np-text { font-size: 12px; font-weight: 700; color: #f8fafc; line-height: 1.3; }
+    .now-playing .np-sub { font-size: 11px; color: #38bdf8; }
+    .drawer-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
     .media-item {
       background: #1e293b; border: 1px solid var(--border);
-      border-radius: 10px; padding: 11px 12px;
+      border-radius: 10px; padding: 10px 12px; cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .media-item .u-lbl { font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.6px; }
-    .media-item .u-title { font-size: 13.5px; font-weight: 700; margin-top: 2px; }
-    .media-item .u-ep { font-size: 12px; color: var(--muted); margin-top: 2px; font-style: italic; }
-    .media-links { display: flex; gap: 8px; margin-top: 9px; }
-    .m-link {
-      flex: 1; text-align: center; padding: 6px 8px; border-radius: 7px;
-      font-size: 12px; font-weight: 700; text-decoration: none; color: #fff;
+    .media-item:hover { border-color: rgba(250,204,21,0.55); background: #263554; }
+    .media-item.active { border-color: #f59e0b; background: rgba(245,158,11,0.16); }
+    .media-item .u-lbl { font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.6px; display: flex; justify-content: space-between; }
+    .media-item.active .u-lbl { color: #fde68a; }
+    .media-item .u-title { font-size: 13px; font-weight: 700; margin-top: 2px; }
+    .media-item .u-ep { font-size: 11.5px; color: var(--muted); margin-top: 2px; font-style: italic; }
+
+    /* Cinema Expanded Video Modal inside Flipbook */
+    .cinema-modal {
+      position: fixed; inset: 0; background: rgba(2,6,23,0.88);
+      backdrop-filter: blur(8px); z-index: 60;
+      display: none; align-items: center; justify-content: center; padding: 24px;
     }
-    .m-link.yt { background: #dc2626; }
-    .m-link.bbc { background: #0284c7; }
-    .m-link:hover { filter: brightness(1.12); }
+    .cinema-modal.open { display: flex; }
+    .cinema-inner { width: min(960px, 94vw); background: #0f172a; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,0.8); }
+    .cinema-hdr { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); font-weight: 700; color: #fde68a; }
+    .cinema-frame { width: 100%; aspect-ratio: 16 / 9; background: #000; }
+    .cinema-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
 
     /* Built-in Authentic Exam Audio Player Bar */
     .audio-card { background: #1e293b; border: 1px solid rgba(245,158,11,0.45); border-radius: 10px; padding: 12px; }
@@ -175,11 +198,35 @@
 
     <aside class="media-drawer" id="mediaDrawer">
       <div class="drawer-hdr">
-        <span id="drawerTitle">🎧 Embedded Video &amp; Audio</span>
+        <span id="drawerTitle">🎬 Embedded Video &amp; Audio</span>
         <button class="btn" style="padding:3px 8px" id="closeDrawerBtn">✕</button>
+      </div>
+      <div class="embedded-video-box" id="videoBox" style="display:none">
+        <div class="video-frame-wrap">
+          <iframe id="ytPlayer" src="" title="BBC Learning English Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <div class="now-playing">
+          <div>
+            <div class="np-sub" id="npUnit">Unit 01</div>
+            <div class="np-text" id="npTitle">Select a unit to play</div>
+          </div>
+          <button class="btn primary" style="padding:5px 9px;font-size:11.5px;white-space:nowrap" id="expandVidBtn">⛶ Cinema</button>
+        </div>
       </div>
       <div class="drawer-body" id="drawerBody"></div>
     </aside>
+  </div>
+
+  <div class="cinema-modal" id="cinemaModal">
+    <div class="cinema-inner">
+      <div class="cinema-hdr">
+        <span id="cinemaTitle">BBC Learning English Video</span>
+        <button class="btn" id="closeCinemaBtn">✕ Close</button>
+      </div>
+      <div class="cinema-frame">
+        <iframe id="cinemaPlayer" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+      </div>
+    </div>
   </div>
 
   <div class="bottombar">
@@ -227,18 +274,59 @@
       `).join('');
     } else if (book.videoSet) {
       const vids = window.FLIPBOOK_DATA[book.videoSet] || [];
-      drawerTitle.textContent = book.videoSet === 'l1Videos' ? '🎬 BBC Real Easy English (12 Units)' : '🎬 BBC 6 Minute English (12 Units)';
-      drawerBody.innerHTML = vids.map(v => `
-        <div class="media-item">
-          <div class="u-lbl">${v.unit}</div>
+      drawerTitle.textContent = book.videoSet === 'l1Videos' ? '🎬 BBC Real Easy English (12 Videos)' : '🎬 BBC 6 Minute English (12 Videos)';
+      const videoBox = document.getElementById('videoBox');
+      const ytPlayer = document.getElementById('ytPlayer');
+      const npUnit = document.getElementById('npUnit');
+      const npTitle = document.getElementById('npTitle');
+      let currentVid = vids[0];
+
+      videoBox.style.display = 'block';
+
+      window.playUnitVideo = function(idx, autoplay) {
+        const v = vids[idx];
+        if (!v) return;
+        currentVid = v;
+        ytPlayer.src = `https://www.youtube.com/embed/${v.ytId}?rel=0${autoplay ? '&autoplay=1' : ''}`;
+        npUnit.textContent = `${v.unit} · ${v.topic}`;
+        npTitle.textContent = v.ep;
+        drawerBody.querySelectorAll('.media-item').forEach((el, i) => {
+          el.classList.toggle('active', i === idx);
+        });
+      };
+
+      drawerBody.innerHTML = vids.map((v, i) => `
+        <div class="media-item ${i === 0 ? 'active' : ''}" onclick="playUnitVideo(${i}, true)">
+          <div class="u-lbl"><span>${v.unit}</span><span>▶ Play Here</span></div>
           <div class="u-title">${v.topic}</div>
           <div class="u-ep">${v.ep}</div>
-          <div class="media-links">
-            <a class="m-link yt" href="${v.yt}" target="_blank" rel="noopener">▶ Watch Video</a>
-            <a class="m-link bbc" href="${v.bbc}" target="_blank" rel="noopener">🌐 BBC Page</a>
-          </div>
         </div>
       `).join('');
+
+      // Pre-load Unit 1 video right inside the Flipbook player immediately!
+      playUnitVideo(0, false);
+
+      // Cinema Modal Expand
+      const cinemaModal = document.getElementById('cinemaModal');
+      const cinemaPlayer = document.getElementById('cinemaPlayer');
+      const cinemaTitle = document.getElementById('cinemaTitle');
+      document.getElementById('expandVidBtn').onclick = () => {
+        if (!currentVid) return;
+        ytPlayer.src = `https://www.youtube.com/embed/${currentVid.ytId}?rel=0`;
+        cinemaTitle.textContent = `${currentVid.unit}: ${currentVid.topic} — ${currentVid.ep}`;
+        cinemaPlayer.src = `https://www.youtube.com/embed/${currentVid.ytId}?rel=0&autoplay=1`;
+        cinemaModal.classList.add('open');
+      };
+      document.getElementById('closeCinemaBtn').onclick = () => {
+        cinemaPlayer.src = '';
+        cinemaModal.classList.remove('open');
+      };
+      cinemaModal.onclick = e => {
+        if (e.target === cinemaModal) {
+          cinemaPlayer.src = '';
+          cinemaModal.classList.remove('open');
+        }
+      };
     }
 
     window.setSpd = function(idx, rate, btn) {
@@ -248,8 +336,8 @@
       btn.classList.add('active');
     };
 
-    // Start drawer open on exams (instant Audio access) and closed on small screens
-    if (window.innerWidth < 960 || !book.audioTracks) {
+    // Open embedded Video/Audio panel automatically on desktop so users see Video & Audio RIGHT inside the Flipbook!
+    if (window.innerWidth < 960) {
       drawer.classList.add('closed');
     }
 
