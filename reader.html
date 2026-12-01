@@ -115,7 +115,55 @@
       transition: transform 0.15s, background 0.15s;
     }
     .key-cue:hover { transform: scale(1.12); background: #059669; color: #fff; }
-    /* Interactive One-by-One Answer Key Popover Card */
+    .key-cue.active { background: #059669; color: #fff; }
+    /* Compact Inline Mini-Toolbar right above exercise heading (zero text overlap) */
+    .key-pill {
+      position: absolute; pointer-events: auto; left: 5.2%;
+      display: none; align-items: center; gap: 4px;
+      background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+      border: 1.2px solid #059669; border-radius: 999px;
+      padding: 2px 7px; box-shadow: 0 4px 14px rgba(5,150,105,0.30);
+      z-index: 16; font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    .key-pill.open { display: inline-flex; }
+    .key-pill .kp-cnt { font-size: 10px; font-weight: 800; color: #065f46; padding: 0 3px; white-space: nowrap; }
+    .key-pill .kp-mini {
+      border: none; border-radius: 999px; padding: 2px 7px;
+      font-size: 10px; font-weight: 700; cursor: pointer; white-space: nowrap;
+      transition: filter 0.12s;
+    }
+    .key-pill .kp-mini:hover { filter: brightness(1.08); }
+    .key-pill .kp-mini.next { background: #059669; color: #fff; }
+    .key-pill .kp-mini.all  { background: #0284c7; color: #fff; }
+    .key-pill .kp-mini.hide { background: #475569; color: #fff; }
+    .key-pill .kp-mini.list { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .key-pill .kp-mini.cls  { background: transparent; color: #475569; padding: 1px 4px; font-size: 11px; }
+    /* Direct In-Blank Interactive Answer Overlay right on top of ____ lines */
+    .blank-slot {
+      position: absolute; pointer-events: auto; cursor: pointer;
+      display: flex; align-items: flex-end; justify-content: center;
+      box-sizing: border-box; z-index: 8; border-radius: 3px;
+      transition: background 0.15s ease;
+      overflow: visible;
+    }
+    .blank-slot:hover { background: rgba(16,185,129,0.16); outline: 1px dashed rgba(5,150,105,0.55); }
+    .blank-slot .bs-txt {
+      display: none; color: #b91c1c; font-weight: 800;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      line-height: 1.05; white-space: nowrap;
+      background: rgba(255,255,255,0.92); padding: 0 4px; border-radius: 3px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+      transform: translateY(-1px);
+    }
+    .blank-slot.revealed .bs-txt {
+      display: inline-block;
+      animation: ansPop 0.18s ease-out;
+    }
+    @keyframes ansPop {
+      0% { opacity: 0; transform: translateY(2px) scale(0.88); }
+      100% { opacity: 1; transform: translateY(-1px) scale(1); }
+    }
+    /* Interactive One-by-One Answer Key Popover Card (for full explanations / non-blank tasks) */
     .key-popover {
       position: absolute; pointer-events: auto; left: 6%; right: 4%;
       display: none; flex-direction: column; gap: 6px;
@@ -353,7 +401,7 @@
   </div>
 
   <script src="books-data.js?v=20261201c"></script>
-  <script src="answers-data.js?v=20261201d"></script>
+  <script src="answers-data.js?v=20261201m"></script>
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
@@ -629,16 +677,95 @@
       overlay.appendChild(cue);
     }
 
-    // Create green 🔑 Answer Key margin icon + step-by-step "Reveal One-by-One" popover card!
-    function createAnswerKeyHotspot(overlay, topPct, exTitle, keysList, shiftRight) {
+    // Extract exact bounding boxes of all underscore blanks (___+) on the PDF page
+    function extractPageBlanks(items, pageW, pageH) {
+      const raw = [];
+      for (const it of items) {
+        const s = it.str || '';
+        if (!s.includes('___')) continue;
+        const x0 = it.transform[4];
+        const y0 = it.transform[5];
+        const fontH = Math.abs(it.transform[3]) || it.height || 10;
+        const totalW = it.width || 0;
+        if (totalW <= 0) continue;
+
+        // Weighted character widths for accurate horizontal positioning inside mixed strings
+        const weights = [];
+        let sumW = 0;
+        for (let i = 0; i < s.length; i++) {
+          const ch = s[i];
+          const w = ch === '_' ? 1.18 : (ch === ' ' ? 0.52 : (/[il1\.,;:\'\"!]/.test(ch) ? 0.55 : (/[mwMW]/.test(ch) ? 1.35 : 1.0)));
+          weights.push(w);
+          sumW += w;
+        }
+        const re = /_{3,}/g;
+        let m;
+        while ((m = re.exec(s)) !== null) {
+          let pre = 0, run = 0;
+          for (let i = 0; i < m.index; i++) pre += weights[i];
+          for (let i = m.index; i < m.index + m[0].length; i++) run += weights[i];
+          const leftPdf = x0 + totalW * (pre / sumW);
+          const widthPdf = totalW * (run / sumW);
+          raw.push({
+            leftPct: (leftPdf / pageW) * 100,
+            widthPct: (widthPdf / pageW) * 100,
+            topPct: ((pageH - y0 - fontH * 1.15) / pageH) * 100,
+            heightPct: (fontH * 1.32 / pageH) * 100,
+            fontPxRatio: fontH / pageH
+          });
+        }
+      }
+      // Sort top-to-bottom (row-grouped within 0.9%), then left-to-right
+      raw.sort((a, b) => (Math.abs(a.topPct - b.topPct) > 0.9 ? a.topPct - b.topPct : a.leftPct - b.leftPct));
+      // Merge adjacent underscore fragments on the same baseline
+      const merged = [];
+      for (const b of raw) {
+        const prev = merged[merged.length - 1];
+        if (prev && Math.abs(prev.topPct - b.topPct) < 0.9 && (b.leftPct - (prev.leftPct + prev.widthPct)) < 1.2) {
+          const newRight = Math.max(prev.leftPct + prev.widthPct, b.leftPct + b.widthPct);
+          prev.widthPct = newRight - prev.leftPct;
+        } else {
+          merged.push({ ...b });
+        }
+      }
+      return merged;
+    }
+
+    // Format a raw key string into the clean short answer that fits right on top of a blank ____
+    function formatBlankAnswer(rawKey, blankWidthPct) {
+      let s = (rawKey || '').trim();
+      // Strip leading question number: "1. ", "Q1. ", "(1) ", "A. "
+      s = s.replace(/^(?:Q?\d{1,2}[\.\)\:]|\(\d{1,2}\)|[A-H][\.\)\:])\s*/i, '');
+      // Matching exercises like "compare (G)" on a short matching blank (< 11% width) -> "G"
+      const matchLet = s.match(/^[^()]{1,30}\(([A-H])\)\s*$/);
+      if (matchLet && blankWidthPct < 11) return matchLet[1];
+      // Matching Headings like "Paragraph A | iii. Living with..." -> "iii"
+      const mh = s.match(/^Paragraph\s+[A-F]\s*\|\s*([ivx]+)\./i);
+      if (mh) return mh[1];
+      // Strip proof quote after em-dash: 'F — "Minh sells..."' -> 'F'
+      s = s.replace(/\s+[—–]\s+.*$/, '');
+      // Strip parenthetical teacher notes: "(also accept...)", "(Paragraph A: ...)"
+      s = s.replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+      // Keep first option if "8 / eight" on short blank
+      if (blankWidthPct < 14 && /\s+\/\s+/.test(s)) {
+        const parts = s.split(/\s+\/\s+/);
+        if (parts.length === 2 && (parts[0].length <= 4 || /^\d+$/.test(parts[0]))) {
+          s = parts[0];
+        }
+      }
+      return s.trim();
+    }
+
+    // Create green 🔑 Answer Key margin icon + Direct In-Blank Overlays + Compact Mini-Toolbar!
+    function createAnswerKeyHotspot(overlay, topPct, exTitle, keysList, shiftRight, exBlanks) {
       if (!keysList || !keysList.length) return;
+      const blanks = exBlanks || [];
+
+      // 1. Build optional full Answer Key / Explanation popover card
       const pop = document.createElement('div');
       pop.className = 'key-popover';
-      if (topPct > 52) {
-        pop.style.bottom = (100 - topPct + 1.5) + '%';
-      } else {
-        pop.style.top = Math.min(54, topPct + 3.2) + '%';
-      }
+      if (topPct > 52) pop.style.bottom = (100 - topPct + 1.5) + '%';
+      else pop.style.top = Math.min(54, topPct + 3.2) + '%';
 
       const hdr = document.createElement('div');
       hdr.className = 'kp-hdr';
@@ -679,31 +806,157 @@
         list.appendChild(r);
         return r;
       });
-
       nextBtn.onclick = e => {
         e.stopPropagation();
         const firstHidden = rows.find(r => r.classList.contains('hidden-ans'));
-        if (firstHidden) {
-          firstHidden.classList.remove('hidden-ans');
-          firstHidden.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        }
+        if (firstHidden) { firstHidden.classList.remove('hidden-ans'); firstHidden.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
       };
-      allBtn.onclick = e => {
-        e.stopPropagation();
-        rows.forEach(r => r.classList.remove('hidden-ans'));
-      };
-      hideBtn.onclick = e => {
-        e.stopPropagation();
-        rows.forEach(r => r.classList.add('hidden-ans'));
-      };
-      clsBtn.onclick = e => {
-        e.stopPropagation();
-        pop.classList.remove('open');
-      };
-
+      allBtn.onclick = e => { e.stopPropagation(); rows.forEach(r => r.classList.remove('hidden-ans')); };
+      hideBtn.onclick = e => { e.stopPropagation(); rows.forEach(r => r.classList.add('hidden-ans')); };
+      clsBtn.onclick = e => { e.stopPropagation(); pop.classList.remove('open'); };
       pop.append(hdr, list);
       overlay.appendChild(pop);
 
+      // 2. If this exercise has ____ blanks on the page, map answers DIRECTLY onto each blank!
+      const slotEls = [];
+      let updateCounter = () => {};
+
+      if (blanks.length > 0) {
+        // Expand multi-blank answers ("has / at") when blanks outnumber keys
+        const expanded = [];
+        const needSplit = blanks.length > keysList.length;
+        for (const rawKey of keysList) {
+          const cleanBase = rawKey.replace(/^(?:Q?\d{1,2}[\.\)\:]|\(\d{1,2}\)|[A-H][\.\)\:])\s*/i, '').replace(/\s*\([^)]*\)\s*/g, ' ').trim();
+          if (needSplit && /\s+\/\s+/.test(cleanBase)) {
+            for (const sub of cleanBase.split(/\s+\/\s+/)) {
+              expanded.push({ short: sub.trim(), full: rawKey, preSplit: true });
+            }
+          } else {
+            expanded.push({ short: null, full: rawKey, preSplit: false });
+          }
+        }
+
+        const count = Math.min(blanks.length, expanded.length);
+        for (let i = 0; i < count; i++) {
+          const b = blanks[i];
+          const item = expanded[i];
+          const ansText = item.preSplit ? item.short : formatBlankAnswer(item.full, b.widthPct);
+
+          const slot = document.createElement('div');
+          slot.className = 'blank-slot';
+          slot.style.left = Math.max(0, b.leftPct - 0.3) + '%';
+          slot.style.top = Math.max(0, b.topPct) + '%';
+          slot.style.width = Math.max(4, b.widthPct + 0.6) + '%';
+          slot.style.height = Math.max(1.8, b.heightPct) + '%';
+          slot.title = 'Bấm để hiện/ẩn đáp án • ' + item.full;
+
+          const span = document.createElement('span');
+          span.className = 'bs-txt';
+          span.textContent = ansText;
+          // Adaptive font size so longer answers still fit cleanly inside the blank
+          const estChars = Math.max(ansText.length, 4);
+          const fitSize = ansText.length > 16 ? 'clamp(7.5px, 1.05vh, 10.5px)' : 'clamp(8.5px, 1.32vh, 12.5px)';
+          span.style.fontSize = fitSize;
+
+          slot.appendChild(span);
+          slot.onclick = e => {
+            e.stopPropagation();
+            slot.classList.toggle('revealed');
+            updateCounter();
+          };
+          overlay.appendChild(slot);
+          slotEls.push(slot);
+        }
+
+        // Compact floating mini-toolbar right ABOVE the exercise heading (zero text overlap!)
+        const pill = document.createElement('div');
+        pill.className = 'key-pill';
+        pill.style.top = Math.max(0.8, topPct - 3.6) + '%';
+
+        const cntEl = document.createElement('span');
+        cntEl.className = 'kp-cnt';
+        updateCounter = () => {
+          const rev = slotEls.filter(el => el.classList.contains('revealed')).length;
+          cntEl.textContent = `🔑 ${rev}/${slotEls.length}`;
+        };
+        updateCounter();
+
+        const pNext = document.createElement('button');
+        pNext.className = 'kp-mini next';
+        pNext.textContent = '▶ +1';
+        pNext.title = 'Hiện đáp án từng ô trống một';
+        pNext.onclick = e => {
+          e.stopPropagation();
+          const nextSlot = slotEls.find(el => !el.classList.contains('revealed'));
+          if (nextSlot) { nextSlot.classList.add('revealed'); updateCounter(); }
+        };
+
+        const pAll = document.createElement('button');
+        pAll.className = 'kp-mini all';
+        pAll.textContent = '👁 Hết';
+        pAll.title = 'Hiện toàn bộ đáp án vào ô trống';
+        pAll.onclick = e => {
+          e.stopPropagation();
+          slotEls.forEach(el => el.classList.add('revealed'));
+          updateCounter();
+        };
+
+        const pHide = document.createElement('button');
+        pHide.className = 'kp-mini hide';
+        pHide.textContent = '🙈 Ẩn';
+        pHide.title = 'Ẩn toàn bộ đáp án';
+        pHide.onclick = e => {
+          e.stopPropagation();
+          slotEls.forEach(el => el.classList.remove('revealed'));
+          updateCounter();
+        };
+
+        const pList = document.createElement('button');
+        pList.className = 'kp-mini list';
+        pList.textContent = '📋';
+        pList.title = 'Xem bảng đáp án & giải thích chi tiết';
+        pList.onclick = e => {
+          e.stopPropagation();
+          pop.classList.toggle('open');
+        };
+
+        const pCls = document.createElement('button');
+        pCls.className = 'kp-mini cls';
+        pCls.textContent = '✕';
+        pCls.title = 'Đóng thanh công cụ';
+        pCls.onclick = e => {
+          e.stopPropagation();
+          pill.classList.remove('open');
+          cue.classList.remove('active');
+        };
+
+        pill.append(cntEl, pNext, pAll, pHide, pList, pCls);
+        overlay.appendChild(pill);
+
+        // Margin green 🔑 icon toggles the compact mini-toolbar right above this exercise!
+        const cue = document.createElement('button');
+        cue.className = 'key-cue';
+        cue.style.top = Math.max(4, Math.min(93, topPct)) + '%';
+        if (shiftRight) cue.style.left = '5.2%';
+        cue.textContent = '🔑';
+        cue.title = `Bấm mở thanh hiện đáp án vào ô trống (${slotEls.length} ô): ${exTitle}`;
+        cue.onclick = e => {
+          e.stopPropagation();
+          const willOpen = !pill.classList.contains('open');
+          document.querySelectorAll('.key-pill.open, .key-popover.open, .inline-pill.open').forEach(el => {
+            if (el !== pill) el.classList.remove('open');
+          });
+          document.querySelectorAll('.key-cue.active').forEach(el => el.classList.remove('active'));
+          if (willOpen) {
+            pill.classList.add('open');
+            cue.classList.add('active');
+          }
+        };
+        overlay.appendChild(cue);
+        return;
+      }
+
+      // 3. Fallback (no ____ blanks on this page, e.g. Speaking/Writing/Model Answer): open popover card
       const cue = document.createElement('button');
       cue.className = 'key-cue';
       cue.style.top = Math.max(4, Math.min(93, topPct)) + '%';
@@ -713,11 +966,10 @@
       cue.onclick = e => {
         e.stopPropagation();
         const willOpen = !pop.classList.contains('open');
-        document.querySelectorAll('.key-popover.open, .inline-pill.open').forEach(el => {
+        document.querySelectorAll('.key-pill.open, .key-popover.open, .inline-pill.open').forEach(el => {
           if (el !== pop) el.classList.remove('open');
         });
         if (willOpen) pop.classList.add('open');
-        else pop.classList.remove('open');
       };
       overlay.appendChild(cue);
     }
@@ -725,7 +977,7 @@
     function matchExerciseAnswer(exList, headingText) {
       if (!exList || !exList.length) return null;
       const h = headingText.toLowerCase();
-      const tokM = h.match(/\b(stage\s+\d+|part\s+[a-z0-9]+|exercise\s+\d+[a-z]?|section\s+[a-z]|passage\s+\d+|task\s+\d+|3\.\d|4[ab]|6[ab])\b/i);
+      const tokM = h.match(/\b(stage\s+\d+|part\s+[a-z0-9]+|exercise\s+\d+(?:\.\d+)?[a-z]?|section\s+[a-z]|passage\s+\d+|task\s+\d+[a-z]?|[2-6]\.\d|4[ab]|6[ab])\b/i);
       if (tokM) {
         const tok = tokM[1].toLowerCase();
         const hit = exList.find(ex => ex.title.toLowerCase().includes(tok));
@@ -748,12 +1000,28 @@
       const tc = await page.getTextContent();
       const items = tc.items || [];
       const fullText = items.map(it => it.str).join(' ');
+      const pageW = page.view[2] - page.view[0];
+      const pageH = page.view[3] - page.view[1];
+      const pageBlanks = extractPageBlanks(items, pageW, pageH);
+
+      // Helper to slice blanks belonging to each detected exercise heading on this page
+      function bindExercisesWithBlanks(exEntries) {
+        exEntries.sort((a, b) => a.topPct - b.topPct);
+        for (let i = 0; i < exEntries.length; i++) {
+          const cur = exEntries[i];
+          const yStart = cur.topPct - 0.5;
+          const yEnd = (i + 1 < exEntries.length) ? (exEntries[i + 1].topPct - 0.6) : 96.0;
+          const exBlanks = pageBlanks.filter(b => b.topPct >= yStart && b.topPct <= yEnd);
+          createAnswerKeyHotspot(overlay, cur.topPct, cur.matched.title, cur.matched.keys, cur.shiftRight, exBlanks);
+        }
+      }
 
       // 1. Exam Books: match Section A / Part 1 and Section B / Part 2 headings + Exam Answer Key icons!
       if (book.audioTracks && book.audioTracks.length) {
         const placed = new Set();
         const examKeys = (window.FLIPBOOK_ANSWERS && window.FLIPBOOK_ANSWERS[book.id]) || [];
         let lastKeyTop = -99;
+        const exEntries = [];
         for (const it of items) {
           const s = (it.str || '').trim();
           if (!s) continue;
@@ -770,11 +1038,12 @@
           if (examKeys.length && /^(Section\s+[AB]|Section\s+2:|Part\s+[12]:|Passage\s+[12])/i.test(s) && Math.abs(topPct - lastKeyTop) > 7) {
             const matched = matchExerciseAnswer(examKeys, s);
             if (matched) {
-              createAnswerKeyHotspot(overlay, topPct, matched.title, matched.keys, trackIdx >= 0);
+              exEntries.push({ topPct, matched, shiftRight: trackIdx >= 0 });
               lastKeyTop = topPct;
             }
           }
         }
+        bindExercisesWithBlanks(exEntries);
         return;
       }
 
@@ -800,6 +1069,7 @@
         let lastAudioTop = -99;
         let lastKeyTop = -99;
         const usedExTitles = new Set();
+        const exEntries = [];
 
         for (const it of items) {
           const s = (it.str || '').trim();
@@ -816,17 +1086,18 @@
             }
           }
 
-          if (unitExList.length && /^(STAGE\s+[2-7]\b|Part\s+[2-5A-D]\s*[:—-]|Exercise\s+\d+[A-Z]?\b|3\.[123]\s+|4[AB]\.\s+|6[AB]\.\s+|Task\s+[12]\b)/i.test(s)) {
+          if (unitExList.length && /^(STAGE\s+[2-9]\b|Part\s+[2-5A-D]\s*[:—-]|Exercise\s+\d+(?:\.\d+)?[A-Z]?\b|[2-6]\.\d[\.\s]+|4[AB]\.\s+|6[AB]\.\s+|Task\s+[12][A-D]?\b)/i.test(s)) {
             if (Math.abs(topPct - lastKeyTop) > 6.5) {
               const matched = matchExerciseAnswer(unitExList, s);
               if (matched && !usedExTitles.has(matched.title)) {
                 usedExTitles.add(matched.title);
-                createAnswerKeyHotspot(overlay, topPct, matched.title, matched.keys, placedAudioHere);
+                exEntries.push({ topPct, matched, shiftRight: placedAudioHere });
                 lastKeyTop = topPct;
               }
             }
           }
         }
+        bindExercisesWithBlanks(exEntries);
       }
     }
 
