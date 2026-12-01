@@ -257,7 +257,7 @@
     <button class="btn" id="modeBtn">📖 2-Page</button>
   </div>
 
-  <script src="books-data.js"></script>
+  <script src="books-data.js?v=20261201c"></script>
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
@@ -337,6 +337,7 @@
         studioTrackTitle.textContent = `${v.unit} — ${v.topic} (CEFR Studio MP3)`;
         if (v.mp3) {
           unitAudio.src = v.mp3;
+          unitAudio.load();
           if (autoplay && activeTab === 'studio') unitAudio.play().catch(() => {});
         }
         if (activeTab === 'bbc') {
