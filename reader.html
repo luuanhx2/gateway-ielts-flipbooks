@@ -202,8 +202,24 @@
         <button class="btn" style="padding:3px 8px" id="closeDrawerBtn">✕</button>
       </div>
       <div class="embedded-video-box" id="videoBox" style="display:none">
-        <div class="video-frame-wrap">
-          <iframe id="ytPlayer" src="" title="BBC Learning English Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        <div style="display:flex;gap:6px;margin-bottom:9px">
+          <button class="btn primary" id="tabStudioBtn" style="flex:1;justify-content:center;font-size:12px;padding:6px">🎧 Studio Audio (CEFR)</button>
+          <button class="btn" id="tabBbcBtn" style="flex:1;justify-content:center;font-size:12px;padding:6px">🎬 BBC Video (Mở rộng)</button>
+        </div>
+        <div id="studioAudioPane" class="audio-card" style="margin-bottom:4px">
+          <div class="t-name" id="studioTrackTitle">Unit 01 — Studio Listening</div>
+          <audio id="unitStudioAudio" controls preload="metadata" src=""></audio>
+          <div class="speed-row">
+            <span>Tốc độ:</span>
+            <button class="spd-btn" onclick="setUnitSpd(0.85,this)">0.85x</button>
+            <button class="spd-btn active" onclick="setUnitSpd(1.0,this)">1.0x</button>
+            <button class="spd-btn" onclick="setUnitSpd(1.15,this)">1.15x</button>
+          </div>
+        </div>
+        <div id="bbcVideoPane" style="display:none">
+          <div class="video-frame-wrap">
+            <iframe id="ytPlayer" src="" title="BBC Learning English Video" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          </div>
         </div>
         <div class="now-playing">
           <div>
@@ -274,22 +290,58 @@
       `).join('');
     } else if (book.videoSet) {
       const vids = window.FLIPBOOK_DATA[book.videoSet] || [];
-      drawerTitle.textContent = book.videoSet === 'l1Videos' ? '🎬 BBC Real Easy English (12 Videos)' : '🎬 BBC 6 Minute English (12 Videos)';
+      drawerTitle.textContent = book.videoSet === 'l1Videos' ? '🎧 Level 1 Studio Audio & BBC Video' : '🎧 Level 2 Studio Audio & BBC Video';
       const videoBox = document.getElementById('videoBox');
       const ytPlayer = document.getElementById('ytPlayer');
+      const unitAudio = document.getElementById('unitStudioAudio');
+      const studioTrackTitle = document.getElementById('studioTrackTitle');
+      const studioPane = document.getElementById('studioAudioPane');
+      const bbcPane = document.getElementById('bbcVideoPane');
+      const tabStudioBtn = document.getElementById('tabStudioBtn');
+      const tabBbcBtn = document.getElementById('tabBbcBtn');
       const npUnit = document.getElementById('npUnit');
       const npTitle = document.getElementById('npTitle');
       let currentVid = vids[0];
+      let activeTab = 'studio';
 
       videoBox.style.display = 'block';
+
+      function switchTab(mode) {
+        activeTab = mode;
+        studioPane.style.display = mode === 'studio' ? 'block' : 'none';
+        bbcPane.style.display = mode === 'bbc' ? 'block' : 'none';
+        tabStudioBtn.classList.toggle('primary', mode === 'studio');
+        tabBbcBtn.classList.toggle('primary', mode === 'bbc');
+        if (mode === 'bbc' && currentVid) {
+          unitAudio.pause();
+          ytPlayer.src = `https://www.youtube.com/embed/${currentVid.ytId}?rel=0`;
+        } else {
+          ytPlayer.src = '';
+        }
+      }
+      tabStudioBtn.onclick = () => switchTab('studio');
+      tabBbcBtn.onclick = () => switchTab('bbc');
+
+      window.setUnitSpd = function(rate, btn) {
+        unitAudio.playbackRate = rate;
+        btn.parentElement.querySelectorAll('.spd-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      };
 
       window.playUnitVideo = function(idx, autoplay) {
         const v = vids[idx];
         if (!v) return;
         currentVid = v;
-        ytPlayer.src = `https://www.youtube.com/embed/${v.ytId}?rel=0${autoplay ? '&autoplay=1' : ''}`;
         npUnit.textContent = `${v.unit} · ${v.topic}`;
         npTitle.textContent = v.ep;
+        studioTrackTitle.textContent = `${v.unit} — ${v.topic} (CEFR Studio MP3)`;
+        if (v.mp3) {
+          unitAudio.src = v.mp3;
+          if (autoplay && activeTab === 'studio') unitAudio.play().catch(() => {});
+        }
+        if (activeTab === 'bbc') {
+          ytPlayer.src = `https://www.youtube.com/embed/${v.ytId}?rel=0${autoplay ? '&autoplay=1' : ''}`;
+        }
         drawerBody.querySelectorAll('.media-item').forEach((el, i) => {
           el.classList.toggle('active', i === idx);
         });
@@ -297,13 +349,13 @@
 
       drawerBody.innerHTML = vids.map((v, i) => `
         <div class="media-item ${i === 0 ? 'active' : ''}" onclick="playUnitVideo(${i}, true)">
-          <div class="u-lbl"><span>${v.unit}</span><span>▶ Play Here</span></div>
+          <div class="u-lbl"><span>${v.unit}</span><span>🎧 Audio + 🎬 BBC</span></div>
           <div class="u-title">${v.topic}</div>
           <div class="u-ep">${v.ep}</div>
         </div>
       `).join('');
 
-      // Pre-load Unit 1 video right inside the Flipbook player immediately!
+      // Pre-load Unit 1 CEFR Studio Audio by default!
       playUnitVideo(0, false);
 
       // Cinema Modal Expand
@@ -312,7 +364,8 @@
       const cinemaTitle = document.getElementById('cinemaTitle');
       document.getElementById('expandVidBtn').onclick = () => {
         if (!currentVid) return;
-        ytPlayer.src = `https://www.youtube.com/embed/${currentVid.ytId}?rel=0`;
+        unitAudio.pause();
+        ytPlayer.src = '';
         cinemaTitle.textContent = `${currentVid.unit}: ${currentVid.topic} — ${currentVid.ep}`;
         cinemaPlayer.src = `https://www.youtube.com/embed/${currentVid.ytId}?rel=0&autoplay=1`;
         cinemaModal.classList.add('open');
