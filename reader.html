@@ -545,9 +545,8 @@
       window.openPptxPreview = function(idx) {
         const p = book.pptxPacks[idx];
         if (!p) return;
-        const absUrl = new URL(p.file, location.href).href;
-        cinemaTitle.textContent = `📊 ${p.unit}: ${p.topic} (${p.slides} Slides — Interactive PPTX)`;
-        cinemaPlayer.src = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(absUrl)}`;
+        cinemaTitle.textContent = `📊 ${p.unit}: ${p.topic} (${p.slides} Slides — Interactive Slide Show)`;
+        cinemaPlayer.src = `pptx-player.html?unit=${idx + 1}`;
         cinemaModal.classList.add('open');
       };
       document.getElementById('closeCinemaBtn').onclick = () => {
