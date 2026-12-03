@@ -90,6 +90,9 @@ window.FLIPBOOK_DATA = {
     { id: "placement-tc", level: "shared", role: "teacher", type: "exam", title: "Series Placement Test (Teacher Pack)", subtitle: "Audio Scripts, Keys, Rubrics & Cut-Score Guide", cover: "covers/Exam_Placement_Teacher.jpg", pdf: "books/shared/placement-teacher.pdf", badge: "🎧 2 Authentic MP3s", audioTracks: [
       { label: "Listening Part 1 (Q1–Q10)", src: "media/audio/01_Placement_Test_Listening_Part1.mp3" },
       { label: "Listening Part 2 (Q11–Q20)", src: "media/audio/02_Placement_Test_Listening_Part2.mp3" }
-    ]}
+    ]},
+
+    // PRESCHOOL — MẦM NON
+    { id: "preschool-little-hands-1", level: "preschool", role: "student", type: "book", singlePageDefault: true, title: "Little Hands 1 — Student Book", subtitle: "Preschool Ages 3–4 · 8 Units · Full Color Studio Edition (127 Pages)", cover: "covers/Preschool_LittleHands1.jpg", pdf: "books/preschool/little-hands-1.pdf", badge: "🎨 127p Studio PDF" }
   ]
 };
