@@ -400,7 +400,7 @@
     <button class="btn" id="modeBtn">📖 2-Page</button>
   </div>
 
-  <script src="books-data.js?v=20261203d"></script>
+  <script src="books-data.js?v=20261203e"></script>
   <script src="answers-data.js?v=20261201m"></script>
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -545,8 +545,9 @@
       window.openPptxPreview = function(idx) {
         const p = book.pptxPacks[idx];
         if (!p) return;
+        const bk = book.pptxBook || 'lh1';
         cinemaTitle.textContent = `📊 ${p.unit}: ${p.topic} (${p.slides} Slides — Interactive Slide Show)`;
-        cinemaPlayer.src = `pptx-player.html?unit=${idx + 1}`;
+        cinemaPlayer.src = `pptx-player.html?book=${bk}&unit=${idx + 1}`;
         cinemaModal.classList.add('open');
       };
       document.getElementById('closeCinemaBtn').onclick = () => {

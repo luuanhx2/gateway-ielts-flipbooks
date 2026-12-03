@@ -170,6 +170,85 @@ window.FLIPBOOK_DATA = {
       112: [{ top: 13, label: "Phonics Jj • Jellyfish, Jam", src: "media/preschool/lh1/PH_Jj.mp3" }],
       114: [{ top: 9,  label: "Phonics Kk • Kangaroo, King", src: "media/preschool/lh1/PH_Kk.mp3" }],
       116: [{ top: 9,  label: "Phonics Ll • Lion, Lamp", src: "media/preschool/lh1/PH_Ll.mp3" }]
+    }},
+    { id: "preschool-little-hands-2", slug: "little-hands-2", level: "preschool", role: "student", type: "book", singlePageDefault: true, pptxBook: "lh2", title: "Little Hands 2 — Student Book", subtitle: "Preschool Ages 4–5 · 8 Units + 8 Interactive PPTX Decks + 59 Audio Hotspots", cover: "covers/Preschool_LittleHands2.jpg", pdf: "books/preschool/little-hands-2.pdf", badge: "📊 8 PPTX + 🎧 Audio", pptxPacks: [
+      { unit: "Unit 01", topic: "My Playground", words: "bench · slide · seesaws · swings", page: 5, slides: 28, file: "media/preschool/lh2-pptx/Unit_01_My_Playground_28_Slides.pptx" },
+      { unit: "Unit 02", topic: "Nature Fun", words: "bird · butterfly · flower · frog", page: 13, slides: 28, file: "media/preschool/lh2-pptx/Unit_02_Nature_Fun_28_Slides.pptx" },
+      { unit: "Unit 03", topic: "My Body", words: "head · shoulders · arms · legs", page: 21, slides: 28, file: "media/preschool/lh2-pptx/Unit_03_My_Body_28_Slides.pptx" },
+      { unit: "Unit 04", topic: "Weather Fun", words: "sunny · cloudy · rainy · snowy", page: 29, slides: 28, file: "media/preschool/lh2-pptx/Unit_04_Weather_Fun_28_Slides.pptx" },
+      { unit: "Unit 05", topic: "My Senses", words: "see · hear · smell · touch", page: 43, slides: 28, file: "media/preschool/lh2-pptx/Unit_05_My_Senses_28_Slides.pptx" },
+      { unit: "Unit 06", topic: "Zoo Animals", words: "bears · elephants · giraffes · lions", page: 51, slides: 28, file: "media/preschool/lh2-pptx/Unit_06_Zoo_Animals_28_Slides.pptx" },
+      { unit: "Unit 07", topic: "Fun Shapes", words: "circle · square · star · triangle", page: 55, slides: 28, file: "media/preschool/lh2-pptx/Unit_07_Fun_Shapes_28_Slides.pptx" },
+      { unit: "Unit 08", topic: "My Home", words: "bathroom · bedroom · kitchen · living room", page: 63, slides: 28, file: "media/preschool/lh2-pptx/Unit_08_My_Home_28_Slides.pptx" }
+    ], pageAudio: {
+      4:  [{ top: 10, label: "Theme Song — Little Hands", src: "media/preschool/lh2/LH2_Theme_Song.mp3" }],
+      // Unit 1: My Playground (p.5-10)
+      5:  [{ top: 14, label: "U1 • Look and Say", src: "media/preschool/lh2/U1_DRILL.mp3" }],
+      6:  [{ top: 9,  label: "U1 • Listen & Repeat (Vocab)", src: "media/preschool/lh2/U1_VOCAB.mp3" }],
+      7:  [{ top: 9,  label: "U1 • Look & Say, Listen", src: "media/preschool/lh2/U1_SP1.mp3" }],
+      8:  [{ top: 9,  label: "U1 • Listen & Repeat (Social)", src: "media/preschool/lh2/U1_SOCIAL.mp3" }],
+      9:  [{ top: 9,  label: "U1 • Story Dialogue", src: "media/preschool/lh2/U1_SOCIAL.mp3" }],
+      10: [{ top: 9,  label: "U1 Science • Heavy & Light", src: "media/preschool/lh2/U1_CLIL.mp3" }],
+      // Unit 2: Nature Fun (p.13-18)
+      13: [{ top: 14, label: "U2 • Look and Say", src: "media/preschool/lh2/U2_DRILL.mp3" }],
+      14: [{ top: 9,  label: "U2 • Listen & Repeat (Vocab)", src: "media/preschool/lh2/U2_VOCAB.mp3" }],
+      15: [{ top: 9,  label: "U2 • Look & Say, Listen", src: "media/preschool/lh2/U2_SP1.mp3" }],
+      16: [{ top: 9,  label: "U2 • Listen & Repeat (Social)", src: "media/preschool/lh2/U2_SOCIAL.mp3" }],
+      17: [{ top: 9,  label: "U2 • Story Dialogue", src: "media/preschool/lh2/U2_SOCIAL.mp3" }],
+      18: [{ top: 9,  label: "U2 Science • Four Seasons", src: "media/preschool/lh2/U2_CLIL.mp3" }],
+      // Unit 3: My Body (p.21-26)
+      21: [{ top: 14, label: "U3 • Look and Say", src: "media/preschool/lh2/U3_DRILL.mp3" }],
+      22: [{ top: 9,  label: "U3 • Listen & Repeat (Vocab)", src: "media/preschool/lh2/U3_VOCAB.mp3" }],
+      23: [{ top: 9,  label: "U3 • Look & Say, Listen", src: "media/preschool/lh2/U3_SP1.mp3" }],
+      24: [{ top: 9,  label: "U3 • Listen & Repeat (Social)", src: "media/preschool/lh2/U3_SOCIAL.mp3" }],
+      25: [{ top: 9,  label: "U3 • Story Dialogue", src: "media/preschool/lh2/U3_SOCIAL.mp3" }],
+      26: [{ top: 9,  label: "U3 PE • Touch & Shake", src: "media/preschool/lh2/U3_CLIL.mp3" }],
+      // Unit 4: Weather Fun (p.29-34)
+      29: [{ top: 14, label: "U4 • Look and Say", src: "media/preschool/lh2/U4_DRILL.mp3" }],
+      30: [{ top: 9,  label: "U4 • Listen & Repeat (Vocab)", src: "media/preschool/lh2/U4_VOCAB.mp3" }],
+      31: [{ top: 9,  label: "U4 • Look & Say, Listen", src: "media/preschool/lh2/U4_SP1.mp3" }],
+      32: [{ top: 9,  label: "U4 • Listen & Repeat (Social)", src: "media/preschool/lh2/U4_SOCIAL.mp3" }],
+      33: [{ top: 9,  label: "U4 • Story Dialogue", src: "media/preschool/lh2/U4_SOCIAL.mp3" }],
+      34: [{ top: 9,  label: "U4 • Raincoat & Boots", src: "media/preschool/lh2/U4_CLIL.mp3" }],
+      // Unit 5: My Senses (p.43-48)
+      43: [{ top: 14, label: "U5 • Look and Say", src: "media/preschool/lh2/U5_DRILL.mp3" }],
+      44: [{ top: 9,  label: "U5 • Listen & Repeat (Vocab)", src: "media/preschool/lh2/U5_VOCAB.mp3" }],
+      45: [{ top: 9,  label: "U5 • Look & Say, Listen", src: "media/preschool/lh2/U5_SP1.mp3" }],
+      46: [{ top: 9,  label: "U5 • Listen & Repeat (Social)", src: "media/preschool/lh2/U5_SOCIAL.mp3" }],
+      47: [{ top: 9,  label: "U5 • Story Dialogue", src: "media/preschool/lh2/U5_SOCIAL.mp3" }],
+      48: [{ top: 9,  label: "U5 Science • Soft & Hard", src: "media/preschool/lh2/U5_CLIL.mp3" }],
+      // Unit 6: Zoo Animals (PDF p.51-52 = book p.55-56)
+      51: [{ top: 9,  label: "U6 • Story Dialogue (Zoo)", src: "media/preschool/lh2/U6_SP1.mp3" }],
+      52: [{ top: 9,  label: "U6 PE • Climb & Stomp", src: "media/preschool/lh2/U6_CLIL.mp3" }],
+      // Unit 7: Fun Shapes (PDF p.55-60 = book p.59-64)
+      55: [{ top: 14, label: "U7 • Look and Say", src: "media/preschool/lh2/U7_DRILL.mp3" }],
+      56: [{ top: 9,  label: "U7 • Listen & Repeat (Vocab)", src: "media/preschool/lh2/U7_VOCAB.mp3" }],
+      57: [{ top: 9,  label: "U7 • Look & Say, Listen", src: "media/preschool/lh2/U7_SP1.mp3" }],
+      58: [{ top: 9,  label: "U7 • Listen & Repeat (Social)", src: "media/preschool/lh2/U7_SOCIAL.mp3" }],
+      59: [{ top: 9,  label: "U7 • Story Dialogue", src: "media/preschool/lh2/U7_SOCIAL.mp3" }],
+      60: [{ top: 9,  label: "U7 Math • Numbers 6–10", src: "media/preschool/lh2/U7_CLIL.mp3" }],
+      // Unit 8: My Home (PDF p.63-68 = book p.67-72)
+      63: [{ top: 14, label: "U8 • Look and Say", src: "media/preschool/lh2/U8_DRILL.mp3" }],
+      64: [{ top: 9,  label: "U8 • Listen & Repeat (Vocab)", src: "media/preschool/lh2/U8_VOCAB.mp3" }],
+      65: [{ top: 9,  label: "U8 • Look & Say, Listen", src: "media/preschool/lh2/U8_SP1.mp3" }],
+      66: [{ top: 9,  label: "U8 • Listen & Repeat (Social)", src: "media/preschool/lh2/U8_SOCIAL.mp3" }],
+      67: [{ top: 9,  label: "U8 • Story Dialogue", src: "media/preschool/lh2/U8_SOCIAL.mp3" }],
+      68: [{ top: 9,  label: "U8 Science • Nest & Hive", src: "media/preschool/lh2/U8_CLIL.mp3" }],
+      // Little Hands Phonics 2 (Mm - Zz; PDF idx = book_page - 4)
+      80:  [{ top: 13, label: "Phonics Mm • Monkey, Map", src: "media/preschool/lh2/PH_Mm.mp3" }],
+      82:  [{ top: 9,  label: "Phonics Nn • Nut, Nest", src: "media/preschool/lh2/PH_Nn.mp3" }],
+      84:  [{ top: 13, label: "Phonics Oo • Ox, Octopus", src: "media/preschool/lh2/PH_Oo.mp3" }],
+      88:  [{ top: 13, label: "Phonics Pp • Panda, Piano", src: "media/preschool/lh2/PH_Pp.mp3" }],
+      90:  [{ top: 9,  label: "Phonics Qq • Queen, Quiz", src: "media/preschool/lh2/PH_Qq.mp3" }],
+      92:  [{ top: 13, label: "Phonics Rr • Rabbit, Robot", src: "media/preschool/lh2/PH_Rr.mp3" }],
+      94:  [{ top: 9,  label: "Phonics Ss • Sun, Sock", src: "media/preschool/lh2/PH_Ss.mp3" }],
+      100: [{ top: 13, label: "Phonics Tt • Tiger, Tent", src: "media/preschool/lh2/PH_Tt.mp3" }],
+      102: [{ top: 9,  label: "Phonics Uu • Umbrella, Up", src: "media/preschool/lh2/PH_Uu.mp3" }],
+      104: [{ top: 13, label: "Phonics Vv • Violin, Vase", src: "media/preschool/lh2/PH_Vv.mp3" }],
+      108: [{ top: 13, label: "Phonics Ww • Watch, Window", src: "media/preschool/lh2/PH_Ww.mp3" }],
+      110: [{ top: 9,  label: "Phonics Xx • Fox, Box", src: "media/preschool/lh2/PH_Xx.mp3" }],
+      112: [{ top: 13, label: "Phonics Yy • Yo-yo, Yogurt", src: "media/preschool/lh2/PH_Yy.mp3" }],
+      114: [{ top: 9,  label: "Phonics Zz • Zebra, Zoo", src: "media/preschool/lh2/PH_Zz.mp3" }]
     }}
   ]
 };

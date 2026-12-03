@@ -188,47 +188,90 @@
   </div>
 
   <script>
-    const BASE = "media/preschool/lh1-slides/";
-    const PPTX_BASE = "media/preschool/lh1-pptx/";
-    const UNITS = [
-      { num:1, slug:"My_Classroom", title:"My Classroom", prim:"#EF5350", dark:"#B71C1C", bg:"#FFF5F5", hi:"#FFE082",
-        words:[["book","/bʊk/"],["chair","/tʃer/"],["crayon","/ˈkreɪ.ɑːn/"],["table","/ˈteɪ.bəl/"]],
-        sp_q:"What is this?", sp_stem:"It's a", sp_ex:["It's a book.","It's a chair.","It's a crayon.","It's a table."],
-        soc_q:"What's your name?", soc_a:"I'm Kate.", odd:{u:2,w:"blue",label:"blue"} },
-      { num:2, slug:"Fun_Colors", title:"Fun Colors", prim:"#F9A825", dark:"#E65100", bg:"#FFFBF0", hi:"#FFE082",
-        words:[["blue","/bluː/"],["green","/ɡriːn/"],["red","/red/"],["yellow","/ˈjel.oʊ/"]],
-        sp_q:"What color is this?", sp_stem:"It's", sp_ex:["It's blue.","It's green.","It's red.","It's yellow."],
-        soc_q:"Here you are!", soc_a:"Thank you!", odd:{u:1,w:"book",label:"book"} },
-      { num:3, slug:"My_Family", title:"My Family", prim:"#EC407A", dark:"#880E4F", bg:"#FFF4F8", hi:"#FFE082",
-        words:[["mom","/mɑːm/"],["dad","/dæd/"],["sister","/ˈsɪs.tər/"],["brother","/ˈbrʌð.ər/"]],
-        sp_q:"Who is this?", sp_stem:"It's my", sp_ex:["It's my mom.","It's my dad.","It's my sister.","It's my brother."],
-        soc_q:"I love my mom!", soc_a:"Me too!", odd:{u:1,w:"chair",label:"chair"} },
-      { num:4, slug:"Farm_Animals", title:"Farm Animals", prim:"#43A047", dark:"#1B5E20", bg:"#F3FBF4", hi:"#FFF59D",
-        words:[["cow","/kaʊ/"],["duck","/dʌk/"],["hen","/hen/"],["horse","/hɔːrs/"]],
-        sp_q:"What is that?", sp_stem:"It's a", sp_ex:["It's a cow.","It's a duck.","It's a hen.","It's a horse."],
-        soc_q:"Bye-bye!", soc_a:"See you later!", odd:{u:2,w:"red",label:"red"} },
-      { num:5, slug:"My_Face", title:"My Face", prim:"#1E88E5", dark:"#0D47A1", bg:"#F2F8FF", hi:"#FFE082",
-        words:[["nose","/noʊz/"],["mouth","/maʊθ/"],["eyes","/aɪz/"],["ears","/ɪrz/"]],
-        sp_q:"What is this? / What are these?", sp_stem:"It's a / They are", sp_ex:["It's a nose.","It's a mouth.","They are eyes.","They are ears."],
-        soc_q:"Let's play!", soc_a:"OK!", odd:{u:4,w:"duck",label:"duck"} },
-      { num:6, slug:"Colorful_Fruits", title:"Colorful Fruits", prim:"#FB8C00", dark:"#E65100", bg:"#FFF8F0", hi:"#FFF59D",
-        words:[["apples","/ˈæp.əlz/"],["bananas","/bəˈnæn.əz/"],["oranges","/ˈɔːr.ɪn.dʒəz/"],["watermelons","/ˈwɔː.tərˌmel.ənz/"]],
-        sp_q:"What do you see?", sp_stem:"I see", sp_ex:["I see apples.","I see bananas.","I see oranges.","I see watermelons."],
-        soc_q:"How many apples?", soc_a:"Two apples!", odd:{u:3,w:"mom",label:"mom"} },
-      { num:7, slug:"My_Actions", title:"My Actions", prim:"#8E24AA", dark:"#4A148C", bg:"#FAF3FC", hi:"#FFE082",
-        words:[["clap","/klæp/"],["dance","/dæns/"],["jump","/dʒʌmp/"],["run","/rʌn/"]],
-        sp_q:"What can you do?", sp_stem:"I can", sp_ex:["I can clap.","I can dance.","I can jump.","I can run."],
-        soc_q:"Be careful!", soc_a:"OK!", odd:{u:6,w:"apples",label:"apples"} },
-      { num:8, slug:"Fun_Toys", title:"Fun Toys", prim:"#00897B", dark:"#004D40", bg:"#F1FAF9", hi:"#FFF59D",
-        words:[["boat","/boʊt/"],["bus","/bʌs/"],["plane","/pleɪn/"],["train","/treɪn/"]],
-        sp_q:"What do you have?", sp_stem:"I have a", sp_ex:["I have a boat.","I have a bus.","I have a plane.","I have a train."],
-        soc_q:"Let's share!", soc_a:"Thank you!", odd:{u:5,w:"nose",label:"nose"} }
-    ];
+    const params = new URLSearchParams(location.search);
+    const BOOK_KEY = (params.get('book') || 'lh1').toLowerCase() === 'lh2' ? 'lh2' : 'lh1';
+    const SERIES_TITLE = BOOK_KEY === 'lh2' ? 'LITTLE HANDS 2' : 'LITTLE HANDS 1';
+    const BASE = `media/preschool/${BOOK_KEY}-slides/`;
+    const KAWAII_BASE = "media/preschool/lh1-slides/kawaii/";
+    const PPTX_BASE = `media/preschool/${BOOK_KEY}-pptx/`;
+    const UNITS_BY_BOOK = {
+      lh1: [
+        { num:1, slug:"My_Classroom", title:"My Classroom", prim:"#EF5350", dark:"#B71C1C", bg:"#FFF5F5", hi:"#FFE082",
+          words:[["book","/bʊk/"],["chair","/tʃer/"],["crayon","/ˈkreɪ.ɑːn/"],["table","/ˈteɪ.bəl/"]],
+          sp_q:"What is this?", sp_stem:"It's a", sp_ex:["It's a book.","It's a chair.","It's a crayon.","It's a table."],
+          soc_q:"What's your name?", soc_a:"I'm Kate.", odd:{u:2,w:"blue",label:"blue"} },
+        { num:2, slug:"Fun_Colors", title:"Fun Colors", prim:"#F9A825", dark:"#E65100", bg:"#FFFBF0", hi:"#FFE082",
+          words:[["blue","/bluː/"],["green","/ɡriːn/"],["red","/red/"],["yellow","/ˈjel.oʊ/"]],
+          sp_q:"What color is this?", sp_stem:"It's", sp_ex:["It's blue.","It's green.","It's red.","It's yellow."],
+          soc_q:"Here you are!", soc_a:"Thank you!", odd:{u:1,w:"book",label:"book"} },
+        { num:3, slug:"My_Family", title:"My Family", prim:"#EC407A", dark:"#880E4F", bg:"#FFF4F8", hi:"#FFE082",
+          words:[["mom","/mɑːm/"],["dad","/dæd/"],["sister","/ˈsɪs.tər/"],["brother","/ˈbrʌð.ər/"]],
+          sp_q:"Who is this?", sp_stem:"It's my", sp_ex:["It's my mom.","It's my dad.","It's my sister.","It's my brother."],
+          soc_q:"I love my mom!", soc_a:"Me too!", odd:{u:1,w:"chair",label:"chair"} },
+        { num:4, slug:"Farm_Animals", title:"Farm Animals", prim:"#43A047", dark:"#1B5E20", bg:"#F3FBF4", hi:"#FFF59D",
+          words:[["cow","/kaʊ/"],["duck","/dʌk/"],["hen","/hen/"],["horse","/hɔːrs/"]],
+          sp_q:"What is that?", sp_stem:"It's a", sp_ex:["It's a cow.","It's a duck.","It's a hen.","It's a horse."],
+          soc_q:"Bye-bye!", soc_a:"See you later!", odd:{u:2,w:"red",label:"red"} },
+        { num:5, slug:"My_Face", title:"My Face", prim:"#1E88E5", dark:"#0D47A1", bg:"#F2F8FF", hi:"#FFE082",
+          words:[["nose","/noʊz/"],["mouth","/maʊθ/"],["eyes","/aɪz/"],["ears","/ɪrz/"]],
+          sp_q:"What is this? / What are these?", sp_stem:"It's a / They are", sp_ex:["It's a nose.","It's a mouth.","They are eyes.","They are ears."],
+          soc_q:"Let's play!", soc_a:"OK!", odd:{u:4,w:"duck",label:"duck"} },
+        { num:6, slug:"Colorful_Fruits", title:"Colorful Fruits", prim:"#FB8C00", dark:"#E65100", bg:"#FFF8F0", hi:"#FFF59D",
+          words:[["apples","/ˈæp.əlz/"],["bananas","/bəˈnæn.əz/"],["oranges","/ˈɔːr.ɪn.dʒəz/"],["watermelons","/ˈwɔː.tərˌmel.ənz/"]],
+          sp_q:"What do you see?", sp_stem:"I see", sp_ex:["I see apples.","I see bananas.","I see oranges.","I see watermelons."],
+          soc_q:"How many apples?", soc_a:"Two apples!", odd:{u:3,w:"mom",label:"mom"} },
+        { num:7, slug:"My_Actions", title:"My Actions", prim:"#8E24AA", dark:"#4A148C", bg:"#FAF3FC", hi:"#FFE082",
+          words:[["clap","/klæp/"],["dance","/dæns/"],["jump","/dʒʌmp/"],["run","/rʌn/"]],
+          sp_q:"What can you do?", sp_stem:"I can", sp_ex:["I can clap.","I can dance.","I can jump.","I can run."],
+          soc_q:"Be careful!", soc_a:"OK!", odd:{u:6,w:"apples",label:"apples"} },
+        { num:8, slug:"Fun_Toys", title:"Fun Toys", prim:"#00897B", dark:"#004D40", bg:"#F1FAF9", hi:"#FFF59D",
+          words:[["boat","/boʊt/"],["bus","/bʌs/"],["plane","/pleɪn/"],["train","/treɪn/"]],
+          sp_q:"What do you have?", sp_stem:"I have a", sp_ex:["I have a boat.","I have a bus.","I have a plane.","I have a train."],
+          soc_q:"Let's share!", soc_a:"Thank you!", odd:{u:5,w:"nose",label:"nose"} }
+      ],
+      lh2: [
+        { num:1, slug:"My_Playground", title:"My Playground", prim:"#EF5350", dark:"#B71C1C", bg:"#FFF5F5", hi:"#FFE082",
+          words:[["bench","/bentʃ/"],["slide","/slaɪd/"],["seesaws","/ˈsiː.sɔːz/"],["swings","/swɪŋz/"]],
+          sp_q:"What is it? / What are they?", sp_stem:"It's a / They are", sp_ex:["It's a bench.","It's a slide.","They are seesaws.","They are swings."],
+          soc_q:"How are you?", soc_a:"I'm fine. Thank you.", odd:{u:2,w:"frog",label:"frog"} },
+        { num:2, slug:"Nature_Fun", title:"Nature Fun", prim:"#43A047", dark:"#1B5E20", bg:"#F3FBF4", hi:"#FFF59D",
+          words:[["bird","/bɜːrd/"],["butterfly","/ˈbʌt.ər.flaɪ/"],["flower","/ˈflaʊ.ər/"],["frog","/frɑːɡ/"]],
+          sp_q:"Is it a frog?", sp_stem:"Yes, it is.", sp_ex:["It's a bird.","It's a butterfly.","It's a flower.","It's a frog."],
+          soc_q:"Thank you.", soc_a:"You're welcome.", odd:{u:1,w:"bench",label:"bench"} },
+        { num:3, slug:"My_Body", title:"My Body", prim:"#EC407A", dark:"#880E4F", bg:"#FFF4F8", hi:"#FFE082",
+          words:[["head","/hed/"],["shoulders","/ˈʃoʊl.dərz/"],["arms","/ɑːrmz/"],["legs","/leɡz/"]],
+          sp_q:"What can you shake?", sp_stem:"I can shake my", sp_ex:["I can shake my head.","I can shake my shoulders.","I can shake my arms.","I can shake my legs."],
+          soc_q:"Are you OK?", soc_a:"Yes. Thanks.", odd:{u:2,w:"frog",label:"frog"} },
+        { num:4, slug:"Weather_Fun", title:"Weather Fun", prim:"#1E88E5", dark:"#0D47A1", bg:"#F2F8FF", hi:"#FFE082",
+          words:[["sunny","/ˈsʌn.i/"],["cloudy","/ˈklaʊ.di/"],["rainy","/ˈreɪ.ni/"],["snowy","/ˈsnoʊ.i/"]],
+          sp_q:"How's the weather?", sp_stem:"It's", sp_ex:["It's sunny.","It's cloudy.","It's rainy.","It's snowy."],
+          soc_q:"I'm cold.", soc_a:"Me too.", odd:{u:3,w:"head",label:"head"} },
+        { num:5, slug:"My_Senses", title:"My Senses", prim:"#FB8C00", dark:"#E65100", bg:"#FFF8F0", hi:"#FFF59D",
+          words:[["see","/siː/"],["hear","/hɪr/"],["smell","/smel/"],["touch","/tʌtʃ/"]],
+          sp_q:"How do you sense?", sp_stem:"I ... with my", sp_ex:["I see with my eyes.","I hear with my ears.","I smell with my nose.","I touch with my hands."],
+          soc_q:"Wash your hands.", soc_a:"OK.", odd:{u:4,w:"rainy",label:"rainy"} },
+        { num:6, slug:"Zoo_Animals", title:"Zoo Animals", prim:"#F9A825", dark:"#E65100", bg:"#FFFBF0", hi:"#FFE082",
+          words:[["bears","/berz/"],["elephants","/ˈel.ɪ.fənts/"],["giraffes","/dʒəˈræfs/"],["lions","/ˈlaɪ.ənz/"]],
+          sp_q:"Do you like giraffes?", sp_stem:"I like", sp_ex:["I like bears.","I like elephants.","I like giraffes.","I like lions."],
+          soc_q:"How old are you?", soc_a:"I'm five.", odd:{u:5,w:"see",label:"see"} },
+        { num:7, slug:"Fun_Shapes", title:"Fun Shapes", prim:"#8E24AA", dark:"#4A148C", bg:"#FAF3FC", hi:"#FFE082",
+          words:[["circle","/ˈsɜːr.kəl/"],["square","/skwer/"],["star","/stɑːr/"],["triangle","/ˈtraɪ.æŋ.ɡəl/"]],
+          sp_q:"What shape is it?", sp_stem:"It's a", sp_ex:["It's a circle.","It's a square.","It's a star.","It's a triangle."],
+          soc_q:"This is for you.", soc_a:"Thank you.", odd:{u:6,w:"lions",label:"lions"} },
+        { num:8, slug:"My_Home", title:"My Home", prim:"#00897B", dark:"#004D40", bg:"#F1FAF9", hi:"#FFF59D",
+          words:[["bathroom","/ˈbæθ.ruːm/"],["bedroom","/ˈbed.ruːm/"],["kitchen","/ˈkɪtʃ.ən/"],["living room","/ˈlɪv.ɪŋ ruːm/"]],
+          sp_q:"Where is Mom?", sp_stem:"She's in the", sp_ex:["In the bathroom.","She's in the bedroom.","In the kitchen.","In the living room."],
+          soc_q:"Good night.", soc_a:"Good night!", odd:{u:7,w:"star",label:"star"} }
+      ]
+    };
+    const UNITS = UNITS_BY_BOOK[BOOK_KEY];
+    document.title = `${SERIES_TITLE} — Interactive Slide Player | Tài Liệu Elite English`;
 
     const TRANS = {1:'tr-zoom',5:'tr-push',6:'tr-push',7:'tr-push',8:'tr-push',11:'tr-circle',13:'tr-circle',22:'tr-push',28:'tr-circle'};
-    const ic = (uNum, w) => `${BASE}icons/U${uNum}_${w}.png`;
-    const kw = (f) => `${BASE}kawaii/${f}`;
-    const au = (f) => `${BASE}audio/${f}`;
+    const wSlug = (w) => w.replace(/\s+/g, '_');
+    const ic = (uNum, w) => `${BASE}icons/U${uNum}_${wSlug(w)}.png`;
+    const kw = (f) => `${KAWAII_BASE}${f}`;
+    const au = (f) => `${BASE}audio/${f.replace(/\s+/g, '_')}`;
 
     let curAudio = null;
     function playAud(fname, e) {
@@ -238,7 +281,6 @@
       curAudio.play().catch(() => {});
     }
 
-    const params = new URLSearchParams(location.search);
     let unitIdx = Math.max(0, Math.min(7, (parseInt(params.get('unit'), 10) || 1) - 1));
     let slideNum = 1;
     let stepReveal = 0;
@@ -292,7 +334,7 @@
         // Cover
         html = `<div class="s-body" style="gap:3%">
           <img class="logo-sm" style="height:clamp(24px,3.8vw,46px)" src="${kw('starlink_logo.png')}">
-          <div class="hdr-pill" style="font-size:clamp(14px,2vw,24px)">LITTLE HANDS 1 · UNIT ${u.num}</div>
+          <div class="hdr-pill" style="font-size:clamp(14px,2vw,24px)">${SERIES_TITLE} · UNIT ${u.num}</div>
           <div style="font-size:clamp(28px,5.2vw,68px);font-weight:900;color:var(--dark);line-height:1.05">${u.title}</div>
           <div class="grid-4" style="height:44%;width:92%">
             ${W.map((w,i)=>`<div class="card-item pop-in" style="animation-delay:${i*160}ms" onclick="playAud('U${u.num}_W${i+1}_${w[0]}.mp3',event)">
