@@ -400,7 +400,7 @@
     <button class="btn" id="modeBtn">📖 2-Page</button>
   </div>
 
-  <script src="books-data.js?v=20261203a"></script>
+  <script src="books-data.js?v=20261203b"></script>
   <script src="answers-data.js?v=20261201m"></script>
   <script>
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -536,6 +536,18 @@
 
     // Keep side drawer collapsed by default so the 2-page book gets full width;
     // inline pill players appear directly ON each Listening page!
+    if (book.pageAudio) {
+      const entries = Object.entries(book.pageAudio)
+        .map(([pg, arr]) => ({ pg: parseInt(pg, 10), tr: arr[0] }))
+        .sort((a, b) => a.pg - b.pg);
+      document.getElementById('drawerTitle').textContent = `🎧 Listen Pages (${entries.length} Tracks)`;
+      drawerBody.innerHTML = entries.map(item => `
+        <div class="media-item" onclick="currentPage=${item.pg}; renderSpread().then(()=>{ const c=document.querySelector('.margin-cue'); if(c) c.click(); });">
+          <div class="u-lbl"><span>Page ${item.pg}</span><span>🎧 Child Voice</span></div>
+          <div class="u-title">${item.tr.label}</div>
+        </div>
+      `).join('');
+    }
     drawer.classList.add('closed');
 
     document.getElementById('toggleMediaBtn').onclick = () => drawer.classList.toggle('closed');
@@ -997,6 +1009,14 @@
     async function attachPageHotspots(page, pageNum, vp, overlay) {
       overlay.innerHTML = '';
       if (pageNum === 1) return; // Cover page
+
+      // 0. Explicit Page-Mapped Inline Audio Hotspots (e.g. Preschool Little Hands 1!)
+      if (book.pageAudio && book.pageAudio[pageNum]) {
+        book.pageAudio[pageNum].forEach((tr, idx) => {
+          createInlinePill(overlay, tr.top, idx > 0, tr.label, tr.src, null);
+        });
+        return;
+      }
       const tc = await page.getTextContent();
       const items = tc.items || [];
       const fullText = items.map(it => it.str).join(' ');
