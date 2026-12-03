@@ -93,7 +93,16 @@ window.FLIPBOOK_DATA = {
     ]},
 
     // PRESCHOOL — MẦM NON
-    { id: "preschool-little-hands-1", level: "preschool", role: "student", type: "book", singlePageDefault: true, title: "Little Hands 1 — Student Book", subtitle: "Preschool Ages 3–4 · 8 Units + Phonics · Interactive Child-Voice Audio (127 Pages)", cover: "covers/Preschool_LittleHands1.jpg", pdf: "books/preschool/little-hands-1.pdf", badge: "🎧 57 Listen Hotspots", pageAudio: {
+    { id: "preschool-little-hands-1", level: "preschool", role: "student", type: "book", singlePageDefault: true, title: "Little Hands 1 — Student Book", subtitle: "Preschool Ages 3–4 · 8 Units + 8 Interactive PPTX Decks + 57 Audio Hotspots", cover: "covers/Preschool_LittleHands1.jpg", pdf: "books/preschool/little-hands-1.pdf", badge: "📊 8 PPTX + 🎧 Audio", pptxPacks: [
+      { unit: "Unit 01", topic: "My Classroom", words: "book · chair · crayon · table", page: 5, slides: 28, file: "media/preschool/lh1-pptx/Unit_01_My_Classroom_28_Slides.pptx" },
+      { unit: "Unit 02", topic: "Fun Colors", words: "blue · green · red · yellow", page: 13, slides: 28, file: "media/preschool/lh1-pptx/Unit_02_Fun_Colors_28_Slides.pptx" },
+      { unit: "Unit 03", topic: "My Family", words: "mom · dad · sister · brother", page: 21, slides: 28, file: "media/preschool/lh1-pptx/Unit_03_My_Family_28_Slides.pptx" },
+      { unit: "Unit 04", topic: "Farm Animals", words: "cow · duck · hen · horse", page: 29, slides: 28, file: "media/preschool/lh1-pptx/Unit_04_Farm_Animals_28_Slides.pptx" },
+      { unit: "Unit 05", topic: "My Face", words: "nose · mouth · eyes · ears", page: 43, slides: 28, file: "media/preschool/lh1-pptx/Unit_05_My_Face_28_Slides.pptx" },
+      { unit: "Unit 06", topic: "Colorful Fruits", words: "apples · bananas · oranges · watermelons", page: 51, slides: 28, file: "media/preschool/lh1-pptx/Unit_06_Colorful_Fruits_28_Slides.pptx" },
+      { unit: "Unit 07", topic: "My Actions", words: "clap · dance · jump · run", page: 59, slides: 28, file: "media/preschool/lh1-pptx/Unit_07_My_Actions_28_Slides.pptx" },
+      { unit: "Unit 08", topic: "Fun Toys", words: "boat · bus · plane · train", page: 67, slides: 28, file: "media/preschool/lh1-pptx/Unit_08_Fun_Toys_28_Slides.pptx" }
+    ], pageAudio: {
       4:  [{ top: 10, label: "Theme Song — Little Hands", src: "media/preschool/lh1/LH1_Theme_Song.mp3" }],
       // Unit 1: My Classroom (p.5-10)
       5:  [{ top: 14, label: "U1 • Look and Say", src: "media/preschool/lh1/U1_DRILL.mp3" }],
