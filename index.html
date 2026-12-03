@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gateway to IELTS Communication — Interactive Online Flipbooks</title>
+  <title>Tài Liệu Elite English — Thư Viện Flipbook Tổng Hợp</title>
   <style>
     :root {
       --bg: #0b1120;
@@ -122,9 +122,9 @@
 </head>
 <body>
   <header>
-    <div class="brand-tag">Interactive HTML5 Flipbook Library · FlipBuilder Edition</div>
-    <h1>Gateway to IELTS Communication</h1>
-    <p>3D Page-Flip Bookshelf with Embedded BBC Videos &amp; Authentic Multi-Speaker Exam Audio</p>
+    <div class="brand-tag">Thư Viện Tổng Hợp · Interactive HTML5 Flipbooks</div>
+    <h1>Tài Liệu Elite English</h1>
+    <p>Kho Sách Điện Tử Tương Tác · Mầm Non (Preschool), Gateway IELTS &amp; Bộ Đề Thi Chuẩn Quốc Tế</p>
     <div class="tabs" id="tabs">
       <button class="tab-btn active" data-filter="all">All Books (29)</button>
       <button class="tab-btn" data-filter="preschool">Preschool — Mầm Non (1)</button>
@@ -138,16 +138,17 @@
 
   <main id="library"></main>
 
-  <footer>Gateway to IELTS Communication · Level 1 (CEFR A2) &amp; Level 2 (CEFR A2+–B1) &amp; Preschool · Interactive Digital Bookshelf</footer>
+  <footer>Tài Liệu Elite English · Thư Viện Flipbook Tổng Hợp (Mầm Non · Gateway IELTS Level 1 &amp; 2 · Placement Test)</footer>
 
-  <script src="books-data.js?v=20261203c"></script>
+  <script src="books-data.js?v=20261203d"></script>
   <script>
     const lib = document.getElementById('library');
     const books = window.FLIPBOOK_DATA.books;
 
     function cardHTML(b) {
+      const bookUrl = b.slug ? `${encodeURIComponent(b.slug)}/` : `reader.html?book=${encodeURIComponent(b.id)}`;
       return `
-        <a class="book-card ${b.level}" href="reader.html?book=${encodeURIComponent(b.id)}">
+        <a class="book-card ${b.level}" href="${bookUrl}">
           <div class="cover-wrap">
             <img src="${b.cover}" alt="${b.title}" loading="lazy">
             ${b.badge ? `<span class="media-badge">${b.badge}</span>` : ''}
